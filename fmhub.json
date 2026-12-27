@@ -11,5 +11,6 @@
   "sounds": "own: every sample is worked out by the script tools/pcm.py, no recordings",
   "devices": [
     "m-vave-fm-1"
-  ]
+  ],
+  "verify": "hub-88194d5a"
 }
