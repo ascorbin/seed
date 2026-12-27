@@ -21,6 +21,8 @@ A firmware for the M-VAVE FM-1 synthesizer by Owi Mahn. Dial a number from 0 to 
 
 Status: v0.071, an early test version. Use it at your own risk.
 
+SEED doesn't read the projects of other firmwares, and installing it can delete them, so back up first. Its history and favorites lie in corners that Ghost Beat leaves free: saving in Ghost Beat can delete them.
+
 ## Build
 
 `base/` is [fm1-base](https://github.com/charlesvestal/fm1-base) (commit 548a2b0), so clone with `--recursive`.

@@ -1,0 +1,15 @@
+{
+  "author": "Owi Mahn",
+  "what": "A number is a song. Dial any number up to 999 999 999, press REC, and SEED composes a whole dance track of four to seven minutes: 64 kinds in 8 genres. Play on top, swap its instruments, loop its parts, punch in effects, keep favorites. The same number is always the same song.",
+  "kinds": [
+    "groove"
+  ],
+  "play": "https://owimahn.de/seed/#sd-play",
+  "image": "docs/img/seed.png",
+  "color": "#B9AEFF",
+  "cheat": "https://owimahn.de/seed/#sd-keys",
+  "sounds": "own: every sample is worked out by the script tools/pcm.py, no recordings",
+  "devices": [
+    "m-vave-fm-1"
+  ]
+}
