@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>SEED v0.071 zum Spielen</title>
+<meta name="claude:search" content="Spielbare Fassung der Synthesizer-Firmware SEED für den M-Vave FM-1 im Browser: eine Zahl von 0 bis 999 999 999 wählen, REC komponiert daraus einen EDM-Song von vier bis sieben Minuten, PLAY spielt ihn. Darüber mit eigenen Tasten spielen, Effekte einwerfen, durch den Song scrollen. Drehregler, Timeline, Klaviatur, Farbe je Zahl. Export des Songs als MIDI und als Stems in WAV.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light;--c:#f4f4f0;--k:#111}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--c);color:var(--k);font:500 17px/1.45 "Barlow Semi Condensed",system-ui,sans-serif;touch-action:manipulation;transition:background .5s}
+main{max-width:520px;margin:auto;padding:20px 16px 40px}h1{font-weight:600;font-size:22px;line-height:1.1;margin:0 0 14px}
+#dev{background:#111;color:#f4f4f0;border-radius:18px;padding:16px}
+#scr{position:relative;border-radius:6px;overflow:hidden}canvas{width:100%;aspect-ratio:1;display:block;background:#f4f4f0}
+#go{position:absolute;inset:0;border:0;background:#111;color:#f4f4f0;font:600 24px "Barlow Semi Condensed",sans-serif;cursor:pointer;width:100%}
+#kn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;margin:16px 0}
+.k{border:0;background:none;color:inherit;font:inherit;font-size:14px;touch-action:none;cursor:ns-resize;padding:0;display:grid;justify-items:center;gap:6px}
+.k i{width:54px;height:54px;border-radius:50%;background:#2c2c2c;position:relative}.k i::after{content:"";position:absolute;left:25px;top:5px;width:4px;height:16px;border-radius:2px;background:#f4f4f0}
+#bt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#bt button{min-height:48px;padding:0;border:2px solid #f4f4f0;border-radius:8px;background:none;color:#f4f4f0;font:600 17px "Barlow Semi Condensed",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#bt .on{background:#f4f4f0;color:#111}#play,#rec{grid-column:span 2}[data-b="5"]{font-size:13px}#ks{position:relative;height:132px;margin-top:14px;touch-action:none;user-select:none;-webkit-user-select:none}#ks b{position:absolute;top:0;border-radius:0 0 5px 5px}#ks .w{height:100%;width:calc(6.25% - 2px);background:#f4f4f0}#ks .b{height:58%;width:4.4%;z-index:1;background:#111;border:2px solid #777;border-top:0}#ks .lit{background:var(--c)}#ks .dn{background:#ff3b30}
+#bt #rec.on{background:#ff3b30;border-color:#ff3b30;color:#111}
+form{display:flex;gap:8px;margin:18px 0 6px;flex-wrap:wrap}label{flex-basis:100%}input,form button{font:inherit;min-height:46px;border:2px solid var(--k);border-radius:8px;background:none;color:inherit;padding:0 14px}input{flex:1 1 140px;font-variant-numeric:tabular-nums}form button{background:var(--k);color:#f4f4f0;cursor:pointer}
+h2{font-weight:600;font-size:20px;line-height:1.1;margin:22px 0 10px}#xb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#xb button{min-height:46px;padding:0 4px;border:2px solid var(--k);border-radius:8px;background:none;color:inherit;font:600 16px "Barlow Semi Condensed",sans-serif;cursor:pointer}#xb .full{grid-column:span 2;background:var(--k);color:#f4f4f0}#xb button:disabled{opacity:.45;cursor:default}#ex p{margin:10px 0 0}progress{width:100%;accent-color:var(--k)}
+ul{margin:18px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:2px solid var(--k)}b{font-weight:600}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+::placeholder{color:inherit;opacity:.75}@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style></head><body><main>
+<h1>SEED v0.071</h1>
+<div id="dev"><div id="scr"><canvas id="lcd" width="240" height="240" aria-label="Bildschirm: die Zahl und die Timeline des Songs"></canvas><button id="go">Ton einschalten</button></div>
+<div id="kn"></div><div id="bt"><button data-b="0">FX</button><button data-b="1">SEL</button><button data-b="2">ENV</button><button data-b="3">LFO</button><button data-b="4">EDIT</button><button data-b="5">GLOBAL</button><button data-b="6">HOME</button><button data-b="7">SAVE</button><button data-b="8">ARP</button><button data-b="9">SEQ</button><button data-b="12">OCT-</button><button data-b="13">OCT+</button><button id="play" data-b="10">PLAY</button><button id="rec" data-b="11">REC</button></div><div id="ks" aria-label="Klaviatur mit 27 Tasten"></div></div>
+<form id="f"><label for="n">Zahl eintippen (nur hier im Browser)</label><input id="n" inputmode="numeric" maxlength="11" placeholder="0 bis 999999999"><button>Komponieren</button></form>
+<section id="ex"><h2>Export</h2><div id="xb"></div><p id="xs" role="status">So, wie der Song gerade eingestellt ist: mit deinen Klängen aus ENV und Tempo, Tonart und Swing aus EDIT.</p><progress id="xp" max="1" value="0" hidden aria-label="Fortschritt"></progress></section>
+<ul><li><b>Zahl:</b> PRESETS, ALGORITHM und SELECT drehen die Dreiergruppen. REC komponiert, PLAY spielt und hält an.</li>
+<li><b>KNOB 4</b> scrollt durch den Song, auch während er läuft. Er bleibt dabei im Takt.</li>
+<li><b>Darüberspielen:</b> KNOB 1 wählt die Gruppe, KNOB 2 den Klang, KNOB 3 die Lautstärke. Weiße Tasten spielen nur Töne, die zum Song passen, schwarze liegen einen Halbton darüber.</li>
+<li><b>SEL</b> wählt das Genre: KNOB 1 eines von 8 Genres, KNOB 2 eines von je 8 Untergenres. KNOB 3 würfelt eine neue Zahl darin, dann REC drücken.</li>
+<li><b>LFO</b> zeigt die History, die letzten 50 Songs. Noch einmal: Favoriten. KNOB 1 scrollt und holt die Zahl nach vorn, REC komponiert sie.</li>
+<li><b>SAVE</b> macht die große Zahl zum Favoriten oder nimmt sie wieder heraus.</li>
+<li><b>GLOBAL</b>, nach dem Song: KNOB 1 wiederholt ihn, KNOB 2 komponiert den nächsten, KNOB 3 bleibt dabei im Genre oder Untergenre.</li>
+<li><b>SEQ</b>: KNOB 1 springt von Teil zu Teil, KNOB 2 wiederholt 1, 2, 4 oder 8 Takte oder den ganzen Teil.</li>
+<li><b>ARP</b> spielt gehaltene Tasten nacheinander im Takt: KNOB 1 Richtung, KNOB 2 Tempo, KNOB 3 Oktaven.</li>
+<li><b>EDIT</b> ändert den laufenden Song: KNOB 1 Tempo, KNOB 2 Tonart, KNOB 3 Swing. REC setzt alles zurück.</li>
+<li><b>ENV</b> tauscht Instrumente im laufenden Song aus: KNOB 1 wählt die Spur, KNOB 2 einen von 16 Klängen, KNOB 3 ihre Lautstärke.</li>
+<li><b>Export:</b> MIDI enthält Noten, Tempo, Songteile und die Filterfahrten (CC 74 und 71). Stems sind WAV-Dateien, eine je Spur, vor der Summenbearbeitung.</li>
+<li><b>FX</b> antippen, dann weiße Tasten halten: 16 Effekte auf den ganzen Mix, auch mehrere zugleich. FX halten geht auch. HOME führt zurück.</li>
+<li><b>Computertastatur:</b> A S D F G H J K L Ö Ä sind weiße Tasten, W E R Z U O P Ü schwarze, X ist FX, Leertaste PLAY. Regler mit Ziehen, Mausrad oder Pfeiltasten.</li></ul>
+</main>
+<script>{
+const B64="@@WASM@@",$=i=>document.getElementById(i),ctx=$('lcd').getContext('2d'),img=ctx.createImageData(240,240),px=new Uint32Array(img.data.buffer);
+const EN=['SELECT','ALGORITHM','PRESETS','MASTER','KNOB 1','KNOB 2','KNOB 3','KNOB 4'],ID=[0,1,2,-1,3,4,5,6];let x,ac,amp,vol=.8;
+const rot=EN.map(()=>0),kn=[];
+const turn=(i,n)=>{rot[i]+=n*14;kn[i].firstChild.style.transform=`rotate(${rot[i]}deg)`;if(ID[i]<0)vol=Math.max(0,Math.min(1,vol+n*.04));else x?.enc(ID[i],n)};
+$('kn').innerHTML=EN.map(n=>`<button type="button" class="k" aria-label="${n}"><i></i>${n}</button>`).join('');kn.push(...$('kn').children);
+kn.forEach((k,i)=>{let y=null,acc=0;k.onpointerdown=e=>{y=e.clientY-e.clientX;acc=0;k.setPointerCapture(e.pointerId)};k.onpointermove=e=>{if(y==null)return;const p=e.clientY-e.clientX;acc+=y-p;y=p;const n=Math.trunc(acc/8);if(n){acc-=n*8;turn(i,n)}};k.onpointerup=k.onpointercancel=()=>y=null;k.addEventListener('wheel',e=>{e.preventDefault();turn(i,e.deltaY<0?1:-1)},{passive:false});k.onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();turn(i,d)}}});
+const tap=b=>{start();x?.btn(b,1);x?.btn(b,0)};
+document.querySelectorAll('#bt button').forEach(e=>{const b=+e.dataset.b,up=()=>x?.btn(b,0);e.onpointerdown=v=>{v.preventDefault();e.setPointerCapture(v.pointerId);start();x?.btn(b,1)};e.onpointerup=e.onpointercancel=up;e.onclick=v=>{if(!v.detail)tap(b)}});
+const WH=[0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26],K=[];for(let k=0,w=0;k<27;k++){const e=document.createElement('b'),wh=WH.includes(k);e.className=wh?'w':'b';e.style.left=(wh?w*6.25:w*6.25-2.2)+'%';if(wh)w++;$('ks').append(e);K.push(e)}
+const key=(k,d,v)=>{x?.key(k,d,v);K[k].classList.toggle('dn',!!d)};
+{const at=new Map,hit=e=>K.indexOf(document.elementFromPoint(e.clientX,e.clientY)),dn=(id,k,e)=>{if(k<0)return;const r=K[k].getBoundingClientRect();key(k,1,Math.round(60+67*Math.min(1,(e.clientY-r.top)/r.height)));at.set(id,k)},up=id=>{if(at.has(id)){key(at.get(id),0,0);at.delete(id)}};$('ks').onpointerdown=e=>{e.preventDefault();start();$('ks').setPointerCapture(e.pointerId);dn(e.pointerId,hit(e),e)};$('ks').onpointermove=e=>{if(!at.has(e.pointerId))return;const k=hit(e);if(k>=0&&k!==at.get(e.pointerId)){up(e.pointerId);dn(e.pointerId,k,e)}};$('ks').onpointerup=$('ks').onpointercancel=e=>up(e.pointerId)}
+const PC={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyR:5,KeyF:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16,BracketLeft:17,Quote:18};
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();e.target.blur?.();tap(10)}else if(e.code==='KeyX'){start();x?.btn(0,1)}else if(e.code in PC){start();key(PC[e.code],1,100)}});addEventListener('keyup',e=>{if(e.code==='KeyX')x?.btn(0,0);else if(e.code in PC)key(PC[e.code],0,0)});addEventListener('blur',()=>{for(let k=0;k<27;k++)if(K[k].classList.contains('dn'))key(k,0,0)});
+let wantplay=0;$('f').onsubmit=e=>{e.preventDefault();const v=$('n').value.replace(/\D/g,'');if(!v||!x)return;start();wantplay=x.playing();if(wantplay)x.btn(10,1);setTimeout(()=>x.setnum(+v.slice(0,9)),wantplay?120:0);$('n').blur()};
+let at=0,ahead=.06;
+function pump(){if(!ac||ac.state!=='running')return;const t=ac.currentTime,lead=document.hidden?1.6:ahead;if(at<t+.004){if(at)ahead=Math.min(.4,ahead+.04);at=t+.03}let g=0;while(at<t+lead&&g++<300){const b=ac.createBuffer(2,512,44100),L=b.getChannelData(0),R=b.getChannelData(1);for(let k=0;k<2;k++){const a=new Int32Array(x.memory.buffer,x.audio(),512);for(let i=0;i<256;i++){L[k*256+i]=a[2*i]/8388608;R[k*256+i]=a[2*i+1]/8388608}}const n=ac.createBufferSource();n.buffer=b;n.connect(amp);n.start(at);at+=512/44100}amp.gain.value=vol*vol*1.5>1?1:vol*vol*1.5}
+function start(){if(ac||!x)return;$('go').remove();x.intro();ac=new AudioContext({sampleRate:44100,latencyHint:'interactive'});amp=ac.createGain();amp.connect(ac.destination);ac.resume().then(()=>{at=0;pump()});setInterval(pump,10)}
+$('go').onclick=start;
+let last=0,was=-1,seen=-1;function loop(ms){requestAnimationFrame(loop);if(document.hidden||ms-last<30)return;last=ms;if(!ac)for(let i=0;i<6;i++)x.audio();pump();if(x.frame(ms>>>0)){const p=new Uint8Array(x.memory.buffer,x.pic(),115200);for(let i=0;i<57600;i++){const v=p[2*i]<<8|p[2*i+1],r=v>>11,g=v>>5&63,b=v&31;px[i]=0xff000000|(b<<3|b>>2)<<16|(g<<2|g>>4)<<8|(r<<3|r>>2)}ctx.putImageData(img,0,0)}
+const l=x.ledb(),lk=x.ledk(),n=x.num()>>>0;document.querySelectorAll('#bt button').forEach(e=>e.classList.toggle('on',!!(l>>>+e.dataset.b&1)));K.forEach((e,k)=>e.classList.toggle('lit',!!(lk>>>k&1)));
+if(n!==was&&n<1e9){was=n;const o=57600-240*3+5,c=px[o];document.documentElement.style.setProperty('--c',`rgb(${c&255},${c>>8&255},${c>>16&255})`);try{localStorage.setItem('edm-number',n)}catch{}}
+if(!x.busy()&&x.ver()!==seen){seen=x.ver();try{localStorage.setItem('edm-lists',JSON.stringify(Array.from({length:x.recs()},(_,i)=>x.rec(i)>>>0)))}catch{}}
+if(wantplay&&!x.busy()&&!x.playing()){if(++wantplay>8){wantplay=0;x.btn(10,1)}}}
+/* files: a second engine gets a copy of this one's memory, so the song goes on playing meanwhile. In claude.ai only a zip may be saved */
+const TN=['KICK','SNARE','TOPS','BASS','CHORD','LEAD','PLUCK','FX'];let mod,saver=null;try{window.claude?.use?.('downloads').then(d=>saver=d,()=>{})}catch{}
+const say=t=>{$('xs').textContent=t};
+async function twin(){const y=(await WebAssembly.instantiate(mod,{})).exports;new Uint8Array(y.memory.buffer).set(new Uint8Array(x.memory.buffer).subarray(0,y.memory.buffer.byteLength));return y}
+function zip(y,files){const parts=[],dir=[];let at=0;const enc=new TextEncoder,hd=(sig,n)=>{const d=new DataView(new ArrayBuffer(n));d.setUint32(0,sig,true);return d},now=new Date,tm=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,dt=now.getFullYear()-1980<<9|now.getMonth()+1<<5|now.getDate();
+for(const f of files){const n=enc.encode(f.name),a=hd(0x04034b50,30),b=hd(0x02014b50,46);a.setUint16(4,20,true);b.setUint16(4,20,true);b.setUint16(6,20,true);for(const[d,o]of[[a,10],[b,12]]){d.setUint16(o,tm,true);d.setUint16(o+2,dt,true);d.setUint32(o+4,f.crc,true);d.setUint32(o+8,f.size,true);d.setUint32(o+12,f.size,true);d.setUint16(o+16,n.length,true)}b.setUint32(42,at,true);parts.push(a,n,...f.parts);dir.push(b,n);at+=30+n.length+f.size}
+let ds=0;for(const d of dir)ds+=d.byteLength;const e=hd(0x06054b50,22);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,ds,true);e.setUint32(16,at,true);return new Blob([...parts,...dir,e],{type:'application/zip'})}
+const crcOf=(y,u8,c=0)=>{const p=y.pcm.b??=y.midi();for(let i=0;i<u8.length;i+=65536){const s=u8.subarray(i,i+65536);new Uint8Array(y.memory.buffer).set(s,p);c=y.crc(c,p,s.length)>>>0}return c};
+async function save(name,blob){if(saver){await saver.save({filename:name,data:blob});return}if(window.claude?.use)throw{code:'unavailable'};const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+const cname=(y,c)=>{const m=new Uint8Array(y.memory.buffer);let p=y.insname(c),s='';while(m[p])s+=String.fromCharCode(m[p++]);return s};
+async function wav(y,c,i,n){y.stem(c);let size=0,sum=0;const parts=[];while(1){const t=performance.now();while(y.playing()&&performance.now()-t<24){const p=y.pcm();sum=y.crc(sum,p,65536)>>>0;parts.push(new Uint8Array(y.memory.buffer,p,65536).slice());size+=65536}$('xp').value=(i+Math.min(1,size/total))/n;if(!y.playing())break;await new Promise(r=>setTimeout(r))}
+const h=new DataView(new ArrayBuffer(44)),w=(o,s)=>[...s].forEach((q,k)=>h.setUint8(o+k,q.charCodeAt()));w(0,'RIFF');h.setUint32(4,36+size,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,44100,true);h.setUint32(28,176400,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,size,true);
+const hb=new Uint8Array(h.buffer);const body=new Blob(parts);let cr=0;const hc=crcOf(y,hb);cr=joined(hc,sum,size);return{name:`${String(c+1)} ${TN[c]}${c<7?' '+cname(y,c):''}.wav`,parts:[hb,body],size:44+size,crc:cr}}
+/* the check of two pieces from the checks of each (zlib's way) */
+function joined(a,b,len){const mul=(m,v)=>{let s=0,i=0;while(v){if(v&1)s^=m[i];v>>>=1;i++}return s>>>0},sq=m=>m.map((_,i)=>mul(m,m[i]));let o=[0xEDB88320];for(let i=0;i<31;i++)o.push((1<<i)>>>0);let e=sq(o);o=sq(e);do{e=sq(o);if(len&1)a=mul(e,a);len=Math.floor(len/2);if(!len)break;o=sq(e);if(len&1)a=mul(o,a);len=Math.floor(len/2)}while(len);return(a^b)>>>0}
+let total=1,job=0;
+async function out(what){if(job||!x)return;if(x.busy())return say('Der Song wird gerade noch komponiert.');job=1;$('xb').querySelectorAll('button').forEach(b=>b.disabled=true);
+try{const y=await twin(),nn=String(y.num()>>>0).padStart(9,'0'),base=`SEED ${nn} ${y.bpm()} BPM`;
+if(what==='midi'){const p=y.midi(),d=new Uint8Array(y.memory.buffer,p,y.midilen()).slice(),f={name:base+'.mid',parts:[d],size:d.length,crc:crcOf(y,d)};if(window.claude?.use)await save(base+' MIDI.zip',zip(y,[f]));else await save(base+'.mid',new Blob([d],{type:'audio/midi'}));say('MIDI gespeichert.')}
+else{const m=y.stems(),ch=what==='all'?TN.map((_,c)=>c).filter(c=>m>>c&1):[what];if(!(m>>ch[0]&1)){say(`${TN[ch[0]]} kommt in diesem Song nicht vor.`);return}total=y.bars()*240/y.bpm()*176400*1.012;$('xp').hidden=false;const fs=[];for(let i=0;i<ch.length;i++){say(`${TN[ch[i]]} wird berechnet …`);fs.push(await wav(y,ch[i],i,ch.length))}
+say('Jetzt speichern.');await save(`${base} ${what==='all'?'Stems':TN[what]}.zip`,zip(y,fs));say('Gespeichert.')}}
+catch(e){const c=e?.code;say(c==='declined'?'Nicht gespeichert.':c==='too_large'?'Die Datei ist für diese App zu groß. Nimm die Spuren einzeln.':c==='rate_limited'?'Bitte kurz warten und noch einmal versuchen.':'Hier lässt sich nichts speichern. Öffne die Seite in einem Browser am Computer.')}
+finally{job=0;$('xp').hidden=true;$('xb').querySelectorAll('button').forEach(b=>b.disabled=false)}}
+$('xb').innerHTML='<button type="button" class="full" data-x="midi">MIDI</button><button type="button" class="full" data-x="all">Alle Stems</button>'+TN.map((n,i)=>`<button type="button" data-x="${i}">${n}</button>`).join('');
+$('xb').onclick=e=>{const w=e.target.dataset?.x;if(w)out(w==='midi'||w==='all'?w:+w)};
+const by=Uint8Array.from(atob(B64),c=>c.charCodeAt(0));WebAssembly.instantiate(by,{}).then(r=>{mod=r.module;x=r.instance.exports;x.init();try{for(const r of JSON.parse(localStorage.getItem('edm-lists')||'[]'))x.restore(r>>>0)}catch{}try{const n=localStorage.getItem('edm-number');if(n!==null&&+n<1e9)x.setnum(+n)}catch{}requestAnimationFrame(loop)}).catch(e=>{$('go').textContent='Dieser Browser kann SEED nicht starten: '+e.message});
+}</script></body></html>

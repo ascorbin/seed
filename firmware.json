@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "edmmachine",
+  "name": "SEED",
+  "author": "Owi Mahn",
+  "license": "MIT",
+  "tagline": "A number is a song",
+  "description": "Dial a number from 0 to 999,999,999, press REC, and a whole dance track of four to seven minutes is composed: 64 kinds in 8 genres, 128 instruments. The same number is always the same song. Play its scale on top with any of them, punch in 16 effects, scroll through the song. Roll random numbers, keep favorites, let one song follow the other.",
+  "tags": ["generative", "sequencer", "synth"],
+  "install": "https://owimahn.de/seed/",
+  "source": "https://github.com/ascorbin/seed",
+  "screenshot": "docs/img/seed.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "second-core", "velocity", "pressure", "screen-reader"]
+  },
+  "credits": "SEED stands on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita, Huegelton Instruments (both MPL-2.0), and on parts of OM-2 and Ghost Beat by Owi Mahn (MIT). The panel's start-up values were taken from h1 by Jake Handy (MIT). Small letters: Barlow by Jeremy Tribby (OFL)."
+}

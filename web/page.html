@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>SEED installieren</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#ffd800;color:#111;font:500 17px/1.5 "Barlow Semi Condensed","Avenir Next Condensed",system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:28px 20px 48px}h1{font-weight:600;font-size:40px;line-height:1.05;margin:0 0 16px}h2{font-weight:600;font-size:21px;margin:34px 0 8px;border-top:3px solid #111;padding-top:14px}
+a{color:#111}li{margin-bottom:6px}button{font:inherit;font-weight:600;min-height:48px;padding:8px 20px;border:2px solid #111;border-radius:8px;background:#111;color:#f4f4f0;cursor:pointer}button.plain{background:none;color:#111}button:disabled{background:none;color:#111;opacity:.55;cursor:default}
+progress{width:100%;height:12px;accent-color:#111}#em-alert{font-weight:600}pre{max-height:160px;overflow:auto;font-size:13px;border:2px solid #111;padding:8px;white-space:pre-wrap}.em-port{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:6px 0}
+dialog{background:#f4f4f0;color:#111;border:2px solid #111;border-radius:12px;max-width:480px;padding:20px}dialog::backdrop{background:rgba(17,17,17,.6)}.row{display:flex;gap:12px;justify-content:flex-end}.opt{display:flex;gap:10px}:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+</style></head><body><main>
+<h1>SEED</h1>
+<p>Version 0.071 für den M-VAVE FM-1. Diese Seite am Computer in Chrome oder Edge öffnen.</p>
+<ol><li>FM-1 einschalten und mit einem USB-Datenkabel verbinden.</li><li>Andere Programme und Tabs schließen, die MIDI benutzen.</li><li>Installieren und warten, bis hier „Fertig“ steht.</li></ol>
+<p><button type="button" id="em-go" disabled>SEED installieren</button></p>
+<progress id="em-bar" max="100" value="0" aria-label="Fortschritt"></progress>
+<p id="em-status" role="status">Der Installer braucht JavaScript.</p><p id="em-alert" role="alert"></p>
+<div id="em-portpick" hidden><p>Vielleicht heißt der FM-1 hier anders:</p><div id="em-portlist"></div><p id="em-pickstatus" role="status"></p></div>
+<details><summary>Protokoll</summary><pre id="em-log"></pre></details>
+<p>Die gemerkte Zahl liegt an einer Stelle, die OM-1, OM-2 und Ghost Beat nicht benutzen. Trotzdem gilt: Wichtiges vorher sichern.</p>
+<h2>Bedienung</h2>
+<ul><li>PRESETS, ALGORITHM und SELECT drehen die Dreiergruppen der Zahl. REC komponiert den Song dazu, PLAY spielt und hält an.</li><li>KNOB 4 scrollt durch den Song.</li><li>SEL wählt das Genre: KNOB 1 eines von 8 Genres, KNOB 2 eines von je 8 Untergenres, KNOB 3 würfelt eine neue Zahl darin.</li><li>GLOBAL, was nach dem Song kommt: KNOB 1 wiederholt ihn, KNOB 2 komponiert den nächsten, KNOB 3 bleibt im Genre oder Untergenre.</li><li>LFO: History, die letzten 50 Songs. Noch einmal: Favoriten. KNOB 1 scrollt, REC komponiert.</li><li>SAVE macht die Zahl zum Favoriten oder nimmt sie wieder heraus, bis zu 100.</li><li>KNOB 1 wählt die Instrumentengruppe, KNOB 2 den Klang, KNOB 3 die Lautstärke. Die Tasten spielen über den Song: weiße Tasten in seiner Tonart, schwarze einen Halbton höher. OCT- und OCT+ wechseln die Oktave.</li><li>SEQ: KNOB 1 springt von Teil zu Teil, KNOB 2 wiederholt 1, 2, 4 oder 8 Takte oder den ganzen Teil.</li><li>ARP spielt gehaltene Tasten nacheinander im Takt: KNOB 1 Richtung, KNOB 2 Tempo, KNOB 3 Oktaven.</li><li>EDIT ändert den laufenden Song: KNOB 1 Tempo, KNOB 2 Tonart, KNOB 3 Swing. REC setzt alles zurück.</li><li>ENV tauscht Instrumente im laufenden Song aus: KNOB 1 Spur, KNOB 2 Klang, KNOB 3 Lautstärke.</li><li>FX antippen, dann weiße Tasten halten: 16 Effekte auf den ganzen Mix. HOME führt zurück.</li></ul>
+<h2>Zurück zum Original</h2>
+<ol><li>M-VAVEs Datei laden: <a href="https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc">FM-1.fwsc</a></li><li><label for="em-stockfile">Die geladene Datei auswählen:</label><br><input type="file" id="em-stockfile" accept=".fwsc"></li></ol>
+<p><button type="button" id="em-stockgo" disabled>Originalfirmware installieren</button></p><p id="em-stockstatus" role="status"></p>
+<dialog id="em-confirm" aria-labelledby="em-ch"><form method="dialog"><h2 id="em-ch" style="border:0;margin:0;padding:0">Vor dem Installieren</h2>
+<p>Das Installieren kann löschen, was auf dem FM-1 gespeichert ist.</p><p class="opt"><input type="checkbox" id="em-bakok"><label for="em-bakok">Ich habe meine Arbeit gesichert oder brauche nichts davon.</label></p>
+<p>Während des Schreibens zeigt der FM-1 UPDATING oder bleibt dunkel. Kabel nicht abziehen und nicht ausschalten, bis hier „Fertig“ steht.</p>
+<div class="row"><button type="submit" class="plain" value="cancel">Abbrechen</button><button type="submit" id="em-confirmgo" value="go" disabled>Installieren</button></div></form></dialog>
+<p style="font-size:14px;margin-top:36px">Installer aus fm1-base von Charles Vestal und Leo Kuroshita, Hügelton Instruments (MPL-2.0). M-VAVE und FM-1 sind Marken ihrer Inhaber.</p>
+</main>
+<script type="text/plain" id="fw">{{FW}}</script>
+<script type="module">
+{{JS}}
+</script></body></html>

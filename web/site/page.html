@@ -1,0 +1,146 @@
+<style>
+#sd{--b:#b9aeff;--k:#000;box-sizing:border-box;width:min(600px,calc(100vw - 32px));background:var(--b);color:var(--k);font:17px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;text-align:left;padding:0 26px 26px}
+#content:has(#sd) .entry-meta{display:none}
+#sd *{box-sizing:border-box}
+#sd p,#sd li,#sd td,#sd th,#sd label{font:inherit;color:inherit;letter-spacing:0}
+#sd p{margin:0 0 14px;max-width:66ch}
+#sd h2,#sd h3{font-family:inherit;color:inherit;letter-spacing:0;text-transform:none;line-height:1.15;font-weight:700;border:0;background:none;padding:0}
+#sd h2{font-size:28px;margin:44px 0 14px;padding:18px 0 0;border-top:3px solid var(--k)}
+#sd h3{font-size:19px;margin:26px 0 8px}
+#sd .sd-top{background:var(--k);color:#f4f4f0;margin:0 -26px 24px;padding:64px 26px 56px;text-align:center}
+#sd .sd-name{font:700 clamp(84px,19vw,132px)/.9 "Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;margin:0 0 18px;max-width:none;color:inherit}
+#sd .sd-sub{font-size:22px;margin:0;max-width:none}
+#sd ol,#sd ul{margin:0 0 16px;padding:0 0 0 22px;max-width:66ch;border:0;background:none}
+#sd ol{list-style:decimal outside}#sd ul{list-style:disc outside}
+#sd li{margin:0 0 6px;padding:0;border:0;background:none;text-indent:0}#sd li::before{content:none}
+#sd b,#sd strong{font-weight:700;color:inherit}
+#sd a{color:inherit;text-decoration:underline;text-underline-offset:2px;border:0;background:none;font-weight:inherit}
+#sd .lead{font-size:22px;line-height:1.35}
+#sd .small{font-size:14px}
+#sd .sd-nav{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:0;list-style:none;max-width:none}#sd .sd-nav li{margin:0;list-style:none}
+#sd .sd-play{display:block;width:100%;max-width:420px;height:1420px;margin:0 auto;border:0;background:var(--k)}
+#sd .sd-box{border:3px solid var(--k);padding:24px;margin:0 0 18px}
+#sd button{font:700 17px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:none;letter-spacing:0;background:var(--k);color:#f4f4f0;border:2px solid var(--k);border-radius:0;padding:13px 22px;min-height:46px;cursor:pointer;box-shadow:none;text-shadow:none;width:auto;height:auto}
+#sd button:disabled{background:none;color:var(--k);opacity:.55;cursor:default}
+#sd button.plain{background:none;color:var(--k)}
+#sd :focus-visible{outline:3px solid #fff;outline-offset:3px}
+#sd progress{display:block;width:100%;height:10px;margin:18px 0 10px;accent-color:var(--k)}
+#sd #sd-status{min-height:1.55em;margin:0}
+#sd #sd-alert{margin:8px 0 0;font-weight:700}#sd #sd-alert:empty,#sd #sd-log:empty{display:none}
+#sd #sd-count{margin:14px 0 0}
+#sd #sd-log{font:12px/1.4 Menlo,Consolas,monospace;white-space:pre-wrap;max-height:11em;overflow:auto;background:none;border:1px solid var(--k);color:inherit;padding:8px;margin:14px 0 0}
+#sd .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#sd .sd-port{display:flex;gap:12px;align-items:center;margin:0 0 8px}
+#sd [hidden]{display:none!important}
+#sd .sd-screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:30px 20px;margin:20px 0 0;padding:0;list-style:none;max-width:none}
+#sd .sd-screens li{list-style:none;margin:0;font-size:15px;line-height:1.4}
+#sd .sd-pic{display:block;width:100%;aspect-ratio:1;border:8px solid var(--k);background:var(--k) url({{SHEET}}) 0 0/400% 300%;margin:0 0 10px;image-rendering:pixelated}
+#sd .sd-screens b{display:block;font-size:19px}
+#sd .sd-key{display:inline-block;background:var(--k);color:#f4f4f0;padding:1px 7px;margin:3px 0 6px;font-weight:700;font-size:14px}
+#sd table{width:100%;border-collapse:collapse;margin:0 0 18px;border:0;font-size:16px;background:none}
+#sd th,#sd td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border:0;border-bottom:1px solid var(--k);background:none}
+#sd th{font-weight:700;width:34%}
+#sd dialog{max-width:460px;width:calc(100vw - 32px);border:3px solid var(--k);padding:24px;background:var(--b);color:var(--k)}
+#sd dialog::backdrop{background:rgba(0,0,0,.75)}#sd dialog h3{margin:0 0 12px}
+#sd .opt{display:flex;gap:10px;align-items:flex-start}#sd .opt input{margin:4px 0 0;width:20px;height:20px;flex:none}
+#sd .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin:20px 0 0}
+#sd input[type=file]{font:inherit;font-size:14px;max-width:100%;color:inherit;margin:6px 0;border:0;background:none;padding:0;width:auto}
+@media(max-width:600px){#sd{padding:0 16px 20px}#sd .sd-top{margin:0 -16px 20px;padding:48px 16px 44px}#sd .sd-screens{grid-template-columns:1fr 1fr;gap:22px 12px}#sd .sd-pic{border-width:4px}#sd .sd-box{padding:16px}#sd th{width:42%}}
+</style>
+<div id="sd" lang="en" data-fw="{{FW}}">
+<div class="sd-top"><p class="sd-name" role="heading" aria-level="2">SEED</p>
+<p class="sd-sub">1 Milliarde Tracks</p></div>
+<p class="lead">A number is a song. SEED is a firmware for the M-VAVE FM-1 synthesizer: dial any number up to 999 999 999, press REC, and it composes a whole dance track of four to seven minutes. The same number is always the same song.</p>
+<ul class="sd-nav"><li><a href="#sd-play">Play it here</a></li><li><a href="#sd-inst">Install</a></li><li><a href="#sd-screens">All screens</a></li><li><a href="#sd-start">First song</a></li><li><a href="#sd-keys">All controls</a></li><li><a href="#sd-back">Back to the original</a></li><li><a href="#sd-dl">Downloads and licences</a></li></ul>
+<h2 id="sd-play">Play it here</h2>
+<p>The same program as on the FM-1, in your browser. Below the keys you can save a song as MIDI or as stems.</p>
+<iframe class="sd-play" src="{{PLAY}}" title="SEED, playable" loading="lazy" allow="autoplay"></iframe>
+<h2 id="sd-inst">Install</h2>
+<p>You need an M-VAVE FM-1 (not the SMK-37), a USB cable that carries data, and a computer with Chrome or Edge.</p>
+<ol>
+<li><strong>Back up your work first.</strong> Presets, projects and samples of the firmware you have now can be lost when you install. Save them with that firmware's own backup.</li>
+<li>Charge the FM-1. If it runs a stock firmware older than V15, bring it to V15 or newer with <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">M-VAVE's updater</a> first.</li>
+<li>Switch the FM-1 on, connect it straight to the computer, and close other programs that use MIDI.</li>
+<li>Press “Install SEED” and allow the browser to use MIDI devices.</li>
+</ol>
+<div class="sd-box">
+<p><strong>SEED v0.071</strong>, early test version</p>
+<p><button type="button" id="sd-go" disabled>Install SEED</button></p>
+<p class="small">Don't unplug the cable or switch the FM-1 off until it says “Done” here. This can take a few minutes.</p>
+<label class="sr" for="sd-bar">Progress</label>
+<progress id="sd-bar" max="100" value="0"></progress>
+<p id="sd-status" role="status">The installer needs JavaScript.</p>
+<p id="sd-alert" role="alert"></p>
+<div id="sd-portpick" hidden>
+<h3>Does your computer call the FM-1 something else?</h3>
+<p class="small">Some computers show it under another device's name. If it is in this list, press “Try” next to it.</p>
+<div id="sd-portlist"></div>
+<p id="sd-pickstatus" role="status"></p>
+</div>
+<pre id="sd-log"></pre>
+<p id="sd-count" hidden></p>
+</div>
+<p class="small">SEED is an early test version and can have bugs. You install it at your own risk, without any warranty. It has nothing to do with M-VAVE. Its history and favorites lie in corners that <a href="https://owimahn.de/ghost-beat/">Ghost Beat</a> leaves free: when you save something in Ghost Beat, SEED's favorites can be lost.</p>
+<h3>If something gets stuck</h3>
+<ul>
+<li><strong>The installation stops:</strong> unplug the cable, plug it in again and press “Install SEED” once more. The FM-1 waits in its update mode until then.</li>
+<li><strong>Nothing works any more:</strong> hold REC while you switch it on and open <a href="https://thefirmwarehub.com/tools/rescue/" target="_blank" rel="noopener">The Firmware Hub's rescue page</a>.</li>
+</ul>
+<h2 id="sd-screens">All screens, and how to get there</h2>
+<p>The number stays in the middle and the song below it. Only the top changes. HOME always brings you back.</p>
+<ul class="sd-screens">{{SCREENS}}</ul>
+<h2 id="sd-start">First song</h2>
+<ol>
+<li>Press PLAY: number 909 runs, a raw house track made by hand. PLAY again stops it.</li>
+<li>Turn SELECT, ALGORITHM or PRESETS to any number and press REC. Its song is composed; if one was playing, the new one plays on.</li>
+<li>Or press SEL, choose a genre with KNOB 1 and a kind with KNOB 2, roll numbers with KNOB 3, then REC.</li>
+<li>KNOB 4 scrolls through the song.</li>
+<li>Play along: the white keys only have notes that fit.</li>
+<li>Press SAVE when you like the number. LFO twice shows your favorites.</li>
+</ol>
+<h3>The 64 kinds</h3>
+<p>{{KINDS}}</p>
+<h2 id="sd-keys">All controls</h2>
+<table>
+<tr><th scope="row">SELECT, ALGORITHM, PRESETS</th><td>The three groups of digits: hundreds, thousands, millions</td></tr>
+<tr><th scope="row">REC</th><td>Composes the number</td></tr>
+<tr><th scope="row">PLAY</th><td>Start and stop</td></tr>
+<tr><th scope="row">KNOB 4</th><td>Scrolls through the song</td></tr>
+<tr><th scope="row">KNOB 1 to 3</th><td>What the top of the screen says</td></tr>
+<tr><th scope="row">Keys</th><td>Play on top. White: the song's scale; black: half a tone above</td></tr>
+<tr><th scope="row">SEL</th><td>Genre, kind, random number</td></tr>
+<tr><th scope="row">LFO</th><td>History; again: favorites</td></tr>
+<tr><th scope="row">SAVE</th><td>Likes the number, or no longer</td></tr>
+<tr><th scope="row">ENV</th><td>Swaps the instruments of the song</td></tr>
+<tr><th scope="row">SEQ</th><td>From part to part, loops</td></tr>
+<tr><th scope="row">ARP</th><td>Arpeggio of the held keys</td></tr>
+<tr><th scope="row">EDIT</th><td>Tempo, key, swing</td></tr>
+<tr><th scope="row">GLO</th><td>What comes after the song: repeat, next, stay in genre or kind</td></tr>
+<tr><th scope="row">FX</th><td>Press, then hold white keys: 16 effects</td></tr>
+<tr><th scope="row">HOME</th><td>Back to the start page</td></tr>
+<tr><th scope="row">OCT − and OCT +</th><td>Octave of the keys</td></tr>
+</table>
+<h2 id="sd-back">Back to the original</h2>
+<p>You can put M-VAVE's firmware back at any time. SEED's history and favorites can be lost when you do.</p>
+<ol>
+<li>Download M-VAVE's file: <a href="https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc">FM-1.fwsc</a></li>
+<li><label for="sd-stockfile">Choose the file you downloaded:</label><br><input type="file" id="sd-stockfile" accept=".fwsc"></li>
+<li>Connect the FM-1 over USB and press the button. The progress shows in the installer above.</li>
+</ol>
+<p><button type="button" id="sd-stockgo" disabled>Install the original firmware</button></p>
+<p id="sd-stockstatus" role="status"></p>
+<h2 id="sd-dl">Downloads and licences</h2>
+<ul>
+<li><a href="{{FW}}">Firmware SEED v0.071</a> (ZIP with the .fwsc file, 0.6 MB)</li>
+<li><a href="{{SRC}}">Source code SEED v0.071</a> (ZIP, 0.5 MB)</li>
+</ul>
+{{GITHUB}}
+<p class="small">SEED by Owi Mahn (MIT). Underneath work <a href="https://github.com/charlesvestal/fm1-base" target="_blank" rel="noopener">fm1-base</a> by Charles Vestal and <a href="https://github.com/hugelton/felucca-bsp" target="_blank" rel="noopener">felucca-bsp</a> by Leo Kuroshita, Hügelton Instruments (both MPL-2.0). The screen's start-up values come from <a href="https://github.com/jakehandy/h1" target="_blank" rel="noopener">h1</a> by Jake Handy (MIT). The small letters are Barlow by Jeremy Tribby (OFL). The installer on this page is made from fm1-base's (MPL-2.0); its source is in the ZIP above, folder web/site. M-VAVE and FM-1 are trademarks of their owners.</p>
+<dialog id="sd-confirm" aria-labelledby="sd-confirmh"><form method="dialog">
+<h3 id="sd-confirmh">Before you install</h3>
+<p>Installing can delete what is stored on the FM-1.</p>
+<p class="opt"><input type="checkbox" id="sd-bakok"><label for="sd-bakok">I have backed up my work, or I don't need any of it.</label></p>
+<p>While it is being written, the FM-1 shows UPDATING or stays dark. Don't unplug the cable or switch it off until it says “Done” here.</p>
+<div class="row"><button type="submit" class="plain" value="cancel">Cancel</button><button type="submit" id="sd-confirmgo" value="go" disabled>Install</button></div>
+</form></dialog>
+</div>

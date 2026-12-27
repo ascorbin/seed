@@ -1,0 +1,28 @@
+# SEED in fm1-base's simulator: ./build.sh --host, then app/build/host/edmmachine_host tests/basic.txt app/build/host
+master 4096
+wait 4000
+shot a.png
+turn SELECT 3
+turn ALGO 2
+turn PRESET 7
+wait 300
+shot b.png
+tap REC
+wait 4000
+tap PLAY
+wait 6000
+peakreset
+wait 3000
+expect peak_db_min -30
+expect peak_db_max 0
+leds
+shot c.png
+power
+wait 4000
+shot d.png
+tap PLAY
+wait 2000
+tap REC
+wait 3500
+leds
+shot e.png

@@ -1,0 +1,32 @@
+# SEED's build settings for fm1-base's tools/build.py (../build.sh runs it; the keys are explained at its top)
+name = "edmmachine"
+id_prefix = "FM-1_1516"        # SEED's own package identity: dev builds FM-1_151600, releases FM-1_1516XXYYZZ
+usb_manufacturer = "Owi Mahn"
+usb_product = "SEED"
+o2 = ["../core/*.c"]
+o2_cflags = ["-DEM_DEVICE=1"]
+words = "words.tsv"
+ram_layout = "packed"
+vendored = ["hw/"]
+cpu2 = true
+cpu2_fallback = true
+audio_aside = true
+ble = false
+usb_host = false
+font_trim = true
+font_pack = true
+crash_history = true
+usb_audio_in = true
+usb_audio_out = false
+usb_serial = true
+lcd_panel = true
+title = "SEED"
+tagline = "A number is a song"
+licence = "MIT"
+credits = "SEED stands on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita, Huegelton Instruments (both MPL-2.0), and on parts of OM-2 and Ghost Beat by Owi Mahn (MIT). The panel's start-up values were taken from h1 by Jake Handy (MIT). Small letters: Barlow by Jeremy Tribby (OFL)."
+author = "Owi Mahn"
+description = "Dial a number from 0 to 999,999,999, press REC, and a whole dance track of four to seven minutes is composed: 64 kinds in 8 genres, 128 instruments. The same number is always the same song. Play its scale on top with any of them, punch in 16 effects, scroll through the song. Roll random numbers, keep favorites, let one song follow the other."
+tags = ["generative", "sequencer", "synth"]
+install = "https://owimahn.de/seed/"
+repo = "https://github.com/ascorbin/seed"
+screenshot = "docs/img/seed.png"
