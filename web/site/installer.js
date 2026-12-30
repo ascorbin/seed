@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 // SEED's installer, made from fm1-base's web/installer.html (commit 548a2b0), once in German and once in English, the package read from a ZIP, without
 // m-bootloader, resources and the crash report. build.py puts fm1ports.js, fm1pkg.js and fm1ota.js in front of it.
-const PRODUCT = "FM-1_151600", VERSION = "0.071", SHA = "{{SHA}}";
+const PRODUCT = "FM-1_1516000803", VERSION = "0.083", SHA = "{{SHA}}";
 const EN = {
   nomidi: "This browser cannot install. Open the page on a computer in Chrome or Edge.",
   loadfail: "The firmware could not be loaded. Reload the page. ",

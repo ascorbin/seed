@@ -18,8 +18,8 @@ def text(b, s, x, y, al=0, col=None):
     if al: x -= wide(b, s) // 2 if al == 1 else wide(b, s)
     f, px, big_f, asc = (big, 18, bm, 13) if b else (small, 12, sm, 9)
     for c in s: d.text((x * K, (y + asc) * K), c, fill=col or ink, font=big_f, anchor='ls', stroke_width=0 if b else 1); x += adv(f, px, c)
-text(1, 'MINIMAL TECHNO', 8, 8); text(1, '124', 232, 8, 2); text(0, 'GROOVE', 8, 27); text(0, 'D# DORIAN', 232, 27, 2)
-for k, r in enumerate((('KNOB 1 GROUP', '2 SOUND', '3 LEVEL', 'KEYS PLAY'), ('SEL GENRE', 'LFO HISTORY LIKES', 'ENV SWAP'), ('SEQ LOOP', 'ARP KEYS', 'EDIT TEMPO KEY'), ('GLOBAL REPEAT NEXT', 'FX PUNCH IN'))):
+text(1, 'MINIMAL TECHNO', 8, 8); text(1, '124', 232, 8, 2); text(0, 'INTRO', 8, 27); text(0, 'D# DORIAN', 232, 27, 2)
+for k, r in enumerate((('KNOB 1 GROUP', '2 SOUND', '3 LEVEL', 'KEYS PLAY'), ('SEL GENRE', 'LFO HISTORY LIKES', 'ENV SWAP'), ('SEQ LOOP ROLL', 'ARP KEYS', 'EDIT TEMPO KEY'), ('GLOBAL MIDI STEMS', 'FX RACK', 'SAVE SLOTS'))):
     gap = (W - 16 - sum(wide(0, s) for s in r)) // (len(r) - 1); x = 8
     for i, s in enumerate(r): last = i == len(r) - 1; text(0, s, 232 if last else x, 43 + 12 * k + (k > 0), 2 if last else 0); x += wide(0, s) + gap
 NX = lambda i: 8 + i * 23 + i // 3 * 10

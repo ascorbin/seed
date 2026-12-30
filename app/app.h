@@ -5,6 +5,8 @@
 #define APP_NAME "SEED"
 #define APP_TOUCH                        /* the keys' velocity (fm1-base's lib/touch.h) */
 #define APP_SPLASH
+#define APP_TICK
+void app_tick(void);
 void app_splash(void);
 #define APP_SPLASH_RGB RGB(255, 216, 0)
 #define APP_CANVAS_PX (240u * 24u)       /* the platform's own screens (update, crash), a strip at a time */

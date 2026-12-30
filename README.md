@@ -10,9 +10,21 @@ A firmware for the M-VAVE FM-1 synthesizer by Owi Mahn. Dial a number from 0 to 
 
 **Play it, or install it from the browser, with a manual:** [owimahn.de/seed](https://owimahn.de/seed/)
 
+## New in v0.083
+
+- **Piano roll:** your own loop of 16 to 64 steps over the song, written step by step or live
+- **A QR code on the screen** takes the song, its effects, tempo, key, swing and your loop to the web page
+- **16 places** for songs with everything you changed; every new song starts on a free one, and a loop is kept there by itself
+- **MIDI:** clock, start and stop in over USB and the TRS jack, out over USB; the eight layers and what you play go out over USB, each on a channel of its own
+- **Effects to set:** echo (amount, time, repeats), hall (amount, size) and pump
+- **Solo and mute** on the black keys of the punch-in page
+- **A ninth stem:** your loop, as WAV and in the MIDI file
+
+The numbers give the same songs as in v0.071.
+
 ## Take the song into your DAW
 
-On [owimahn.de/seed](https://owimahn.de/seed/#sd-play) the browser renders any number as **up to 8 stereo stems**: kick, snare, tops, bass, chord, lead, pluck and FX, each a WAV file (44.1 kHz, 16 bit). The number from your FM-1 gives the same song there. It also saves the song as a MIDI file with notes, tempo, parts and filter moves. This works on the web page, not on the FM-1 itself.
+On [owimahn.de/seed](https://owimahn.de/seed/#sd-play) the browser renders any number as **up to 9 stereo stems**: kick, snare, tops, bass, chord, lead, pluck, FX and your own loop, each a WAV file (44.1 kHz, 16 bit). It also saves the song as a MIDI file with notes, tempo, parts and filter moves. Press GLOBAL four times on the FM-1 and scan the square: the page opens with that song, its effects and your loop. Instruments swapped with ENV and the levels of the layers stay on the FM-1. The files are made on the web page, not on the FM-1 itself.
 
 ## The 64 kinds
 
@@ -32,16 +44,17 @@ On [owimahn.de/seed](https://owimahn.de/seed/#sd-play) the browser renders any n
 - SELECT, ALGORITHM, PRESETS turn the three groups of digits (hundreds, thousands, millions), REC composes, PLAY plays and stops, KNOB 4 scrolls through the song
 - The keys play on top: KNOB 1 group, KNOB 2 sound, KNOB 3 level; the white keys are the song's own scale
 - SEL chooses the kind of song: KNOB 1 one of 8 genres, KNOB 2 one of 8 kinds, KNOB 3 rolls a random number of that kind. ENV swaps the instruments of the song that plays
-- GLOBAL says what comes after the song: KNOB 1 repeats it, KNOB 2 composes the next by itself, KNOB 3 stays in the genre or kind
-- LFO: the last 50 songs; once more: the favorites, up to 100. KNOB 1 scrolls, REC composes. SAVE makes the number a favorite, or no longer
-- SEQ: KNOB 1 goes from part to part, KNOB 2 loops 1, 2, 4, 8 bars or the part. ARP plays held keys one after the other in time (KNOB 1 direction, KNOB 2 rate, KNOB 3 octaves). EDIT: KNOB 1 tempo, KNOB 2 key, KNOB 3 swing of the song that plays, until the next REC
-- FX, then hold white keys: 16 punch-in effects on the whole mix
+- GLOBAL says what comes after the song: KNOB 1 repeats it, KNOB 2 composes the next by itself, KNOB 3 stays in the genre or kind. Pressed again: MIDI (clock off, follow or send; notes out; own sound), the channels of the nine parts, and the square to scan
+- LFO: the last 50 songs; once more: the favorites, up to 100. KNOB 1 scrolls, REC composes. SAVE makes the number a favorite, or no longer. Held, it opens the 16 places: hold it and press a white key to store; let go, and the white keys load, or erase (KNOB 1)
+- SEQ: KNOB 1 goes from part to part, KNOB 2 loops 1, 2, 4, 8 bars or the part. SEQ once more: the piano roll. SELECT its length, REC lets the keys write, KNOB 1 step, KNOB 2 note, KNOB 3 length (0 erases it), REC held clears all, SAVE stores. ARP plays held keys one after the other in time (KNOB 1 direction, KNOB 2 rate, KNOB 3 octaves). EDIT: KNOB 1 tempo, KNOB 2 key, KNOB 3 swing of the song that plays, until the next REC
+- FX, then hold white keys: 16 punch-in effects on the whole mix; black keys: solo for drums, bass and you, mute for bass and you. FX again: echo and hall, then echo and pump, on KNOB 1 to 3
+- Thin lines at the top left show how many screens a button has
 - 64 kinds of song in 8 genres, 128 instruments in 8 groups, 8 channels that all play at once, on both cores
 - `tools/forge.c` makes the library the composer works with (tunes, basses, arpeggios, chords, drums, fills, forms): it invents millions, judges them and keeps the best of every kind. `core/compose.c` lets 60 bands audition from it for each number, works the winner out and writes the song down
 
-Status: v0.071, an early test version. Use it at your own risk.
+Status: v0.083, an early test version. Use it at your own risk.
 
-SEED doesn't read the projects of other firmwares, and installing it can delete them, so back up first. Its history and favorites lie in corners that Ghost Beat leaves free: saving in Ghost Beat can delete them.
+SEED doesn't read the projects of other firmwares, and installing it can delete them, so back up first. Its history and favorites lie in corners that Ghost Beat leaves free: saving in Ghost Beat can delete them. The 16 places have a flash sector of their own (0xFE000); if another firmware keeps something there, SEED asks before it writes.
 
 ## Build
 
@@ -52,7 +65,7 @@ SEED doesn't read the projects of other firmwares, and installing it can delete 
 - `sh tools/build_rfm1.sh` makes the `.rfm1` for RemoteFM1 on iPhone and iPad (test: `node tests/rfm1.mjs FILE`)
 - `cc -O2 tools/forge.c -lm -o forge && ./forge core/lib.h`, `tools/pcm.py core/pcm.h`, `tools/type.py`, `tests/calibrate.py` make the tables (another library makes other songs of the same numbers)
 
-Tests: `tests/songs.c` (thousands of numbers), `tests/cores.c`, `tests/ui.c`, `tests/basic.txt` (fm1-base's simulator).
+Tests: `tests/songs.c` (thousands of numbers), `tests/cores.c`, `tests/ui.c`, `tests/midi.c` (clock, notes, roll, places), `tests/link.c` (the square on the screen; `tools/qr.py` reads it back), `tests/basic.txt` (fm1-base's simulator).
 
 ## Thanks
 

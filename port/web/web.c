@@ -21,6 +21,10 @@ E(restore) void restore(uint32_t r) { em_restore(r); }
 E(recs) int recs(void) { return em_recs(); }
 E(rec) uint32_t rec(int i) { return em_rec(i); }
 E(ver) uint32_t ver(void) { uint32_t r; while (em_take(&r)) ; return em_version(); }
+static uint8_t sb_[256];
+E(slotbuf) uint8_t *slotbuf(void) { return sb_; }
+E(slotn) int slotn(int i) { int n, k; const uint8_t *q = em_slot(i, &n); for (k = 0; k < n; k++) sb_[k] = q[k]; return n; }
+E(slotput) void slotput(int i, int n) { em_slot_put(i, sb_, n); }
 E(busy) int busy(void) { return em_composing(); }
 E(playing) int playing(void) { return em_playing(); }
 
@@ -31,7 +35,8 @@ void eng_stem(int ch); int eng_semi(void); f32 eng_warp(uint32_t t); void eng_cc
 typedef struct { uint32_t t; uint8_t o, s, a, b; } Me;       /* o: at one time the offs come first */
 static Me me[NME]; static uint32_t nm; static uint8_t mf[1 << 20]; static uint32_t ml;
 E(stem) void stem(int ch) { eng_stem(ch); }
-E(stems) uint32_t stems(void) { uint32_t m = 0, i; for (i = 0; i < song.nev; i++) m |= 1u << (song.ev[i].ci & 7); return m; }
+E(open) uint32_t open_(void) { sb_[255] = 0; return em_open((const char *)sb_); }
+E(stems) uint32_t stems(void) { uint32_t m = roll_.n && roll_.bars ? 1u << NCH : 0, i; for (i = 0; i < song.nev; i++) m |= 1u << (song.ev[i].ci & 7); return m; }
 E(bars) int bars(void) { return song.bars; }
 E(bpm) int bpm(void) { return eng_bpm(); }
 E(crc) uint32_t crc(uint32_t c, const uint8_t *p, uint32_t n)
@@ -50,19 +55,32 @@ static int after(const Me *a, const Me *b) { return a->t > b->t || (a->t == b->t
 static uint32_t track_(void) { b4(0x4D54726Bu); b4(0); return ml; }
 static void done_(uint32_t at) { uint32_t e = ml, n; vlq(0); b1(255); b1(47); b1(0); n = ml - at; (void)e; ml = at - 4; b4(n); ml = at + n; }
 #define TK(t) ((uint32_t)(eng_warp(t) * 10.0f + 0.5f))       /* 480 a beat, the swing written out */
+const char *insname(int c);
 E(midi) const uint8_t *midi(void)
 {
-    static const char *const TN[NCH] = {"KICK", "SNARE", "TOPS", "BASS", "CHORD", "LEAD", "PLUCK", "FX"}, *const SN[8] = {"", "INTRO", "GROOVE", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO"};
+    static const char *const TN[NCH + 1] = {"KICK", "SNARE", "TOPS", "BASS", "CHORD", "LEAD", "PLUCK", "FX", "YOU"}, *const SN[8] = {"", "INTRO", "GROOVE", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO"};
     static const uint8_t TOP_[5] = {42, 46, 51, 70, 54}, PC[8] = {63, 64, 60, 75, 56, 48, 45, 76}; int c, i, k, use = 0; uint32_t e, at, us = 60000000u / (uint32_t)eng_bpm(), t0;
-    for (c = 0; c < NCH; c++) use += (int)(stems() >> c & 1u);
+    for (c = 0; c <= NCH; c++) use += (int)(stems() >> c & 1u);
     ml = 0; b4(0x4D546864u); b4(6); b1(0); b1(1); b1(0); b1(use + 1); b1(1); b1(0xE0);
     at = track_(); str(3, style_name(song.style)); vlq(0); b1(255); b1(81); b1(3); b1((int)(us >> 16)); b1((int)(us >> 8)); b1((int)us); vlq(0); b1(255); b1(88); b1(4); b1(4); b1(2); b1(24); b1(8);
     for (i = 0, t0 = 0; i < song.nsec; i++) { uint32_t t = (uint32_t)SEC_AT(&song.sec[i]) * TPBAR * 10u; const char *s = SN[song.sec[i].type & 7]; int n = 0; while (s[n]) n++; vlq(t - t0); t0 = t; b1(255); b1(6); vlq((uint32_t)n); while (*s) b1(*s++); }
     done_(at);
-    for (c = 0; c < NCH; c++) if (stems() >> c & 1u) {
+    for (c = 0; c <= NCH; c++) if (stems() >> c & 1u) {
         static int32_t last[128]; int mc = c <= C_TOPS ? 9 : c - C_BASS, pc = -1, pr = -1; char nm_[40], *d = nm_; const char *q;
         for (i = 0; i < 128; i++) last[i] = -1;
-        nm = 0; for (q = TN[c]; *q; ) *d++ = *q++; if (c != C_FX) { *d++ = ' '; for (q = ins_name(c, eng_swapped(c) >= 0 ? eng_swapped(c) : song.inst[0][c]); *q; ) *d++ = *q++; } *d = 0;
+        nm = 0; for (q = TN[c]; *q; ) *d++ = *q++; if (c != C_FX) { *d++ = ' '; for (q = insname(c); *q; ) *d++ = *q++; } *d = 0;
+        if (c == NCH) {                              /* the roll, again and again, in the key each part has */
+            int ch, in, r = 0; em_roll_note(14, &ch, &in); if (ch <= C_TOPS) mc = 9; else mc = 6;
+            for (r = 0; r < song.bars * 16; r++) for (i = 0; i < roll_.n; i++) {
+                uint32_t v = RV(roll_.v[i]), a, b; int p;
+                if ((int)(v & 63u) != r % (roll_.bars * 16)) continue;
+                em_roll_at(r * 12); p = em_roll_note((int)(v >> 6 & 127u), &ch, &in); em_roll_at(-1);
+                if (ch == C_KICK) p = 36; else if (ch == C_SNARE) p = in == 4 || in == 9 ? 37 : in == 0 || in == 7 || in == 10 || in == 13 ? 39 : 38; else if (ch == C_TOPS) p = p < 5 ? TOP_[p] : PC[(p - 8) & 7]; else if (ch == C_FX) p = 36 + in;
+                a = TK((uint32_t)r * 12u); b = TK((uint32_t)r * 12u + (ch <= C_TOPS ? 6u : ((v >> 13 & 15u) + 1u) * 12u - 2u)); if (b <= a) b = a + 10;
+                if (last[p] >= 0 && me[last[p]].t > a) me[last[p]].t = a;
+                put(a, 2, 0x90 | mc, p, imax(1, (int)(v >> 17 & 127u))); last[p] = (int32_t)nm; put(b, 0, 0x80 | mc, p, 0);
+            }
+        }
         for (e = 0; e < song.nev; e++) {
             const Ev *v = &song.ev[e]; int in = v->ci >> 3, n[6], nn = 1, vel = v->vel & 127; uint32_t g = v->gate >= 200 ? (v->gate - 198u) * 48u : v->gate, a, b;
             if ((v->ci & 7) != c) continue;
@@ -86,4 +104,5 @@ E(midi) const uint8_t *midi(void)
     return ml < sizeof mf ? mf : 0;
 }
 E(midilen) uint32_t midilen(void) { return ml; }
-E(insname) const char *insname(int c) { return ins_name(c, eng_swapped(c) >= 0 ? eng_swapped(c) : song.inst[0][c]); }
+/* */
+E(insname) const char *insname(int c) { int ch, in; if (c == NCH) { em_roll_note(14, &ch, &in); return ins_name(ch, in); } return ins_name(c, eng_swapped(c) >= 0 ? eng_swapped(c) : song.inst[0][c]); }

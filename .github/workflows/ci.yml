@@ -15,6 +15,10 @@ jobs:
           persist-credentials: false
       - name: The panel's functions, any input
         run: cc -std=gnu99 -O1 -g -fsanitize=address,undefined core/*.c tests/ui.c -lm -o ui && ./ui
+      - name: Clock, notes, roll and places
+        run: cc -std=gnu99 -O1 -g -fsanitize=address,undefined core/*.c tests/midi.c -lm -o midi && ./midi
+      - name: The square on the screen opens as the same song
+        run: cc -std=gnu99 -O2 -DEM_EXPORT core/synth.c core/compose.c tests/link.c -lm -o link && ./link 60 > /dev/null
       - name: Two cores sound as one
         run: cc -std=gnu99 -O2 core/*.c tests/cores.c -lm -o cores && ./cores
       - name: Thousands of songs are sound

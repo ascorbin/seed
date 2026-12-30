@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEED
  * Description: The SEED page with its screens, the installer for the M-VAVE FM-1 and a counter of installs. The counter keeps one number and nothing about visitors.
- * Version: 1.2
+ * Version: 1.6
  * Author: Owi Mahn
  * License: MIT
  * Update URI: https://owimahn.de/seed/
@@ -58,7 +58,7 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	ob_start( function ( $h ) {
-		$d = 'A number is a song: a firmware for the M-VAVE FM-1 synthesizer that composes a whole dance track from every number up to 999 999 999. Play it in the browser, or install it.';
+		$d = 'A number is a song: a firmware for the M-VAVE FM-1 synthesizer that composes a whole dance track from every number up to 999 999 999. Write a loop on top, scan it into your browser, export 9 stems.';
 		$new = array(
 			'og:image'       => plugins_url( 'files/seed-preview.png', __FILE__ ),
 			'og:title'       => 'SEED',
@@ -71,6 +71,10 @@ add_action( 'template_redirect', function () {
 				return $m[1] . esc_attr( $v );
 			}, $h );
 			$h = null === $r ? $h : $r;
+		}
+		/* a number in the address (the square on the FM-1's screen brings one): the player has to be there at once to take it */
+		if ( ! empty( $_SERVER['QUERY_STRING'] ) ) {
+			$h = str_replace( 'title="SEED, playable" loading="lazy"', 'title="SEED, playable"', $h );
 		}
 		/* a new version of the player gets a new address, so that no browser shows the old one */
 		return str_replace( 'files/seed-play.html"', 'files/seed-play.html?' . filemtime( __DIR__ . '/files/seed-play.html' ) . '"', $h );

@@ -34,6 +34,21 @@ static void send_rest(void)
 }
 
 /* ---- the panel ---- */
+/* MIDI out: what a block brings leaves at its own millisecond, not all at the block's beginning (the render fills it, the tick empties it) */
+#define OUTQ 128u
+static volatile uint32_t mq[OUTQ], mt[OUTQ], mw, mr, block_at;
+static void midi_out(uint32_t pkt)
+{
+    if (mw - mr >= OUTQ)
+        return;
+    mq[mw % OUTQ] = pkt; mt[mw % OUTQ] = block_at + (uint32_t)eng_slice * 17415u;     /* 32 frames in 24 000 000ths */
+    mw = mw + 1;
+}
+void app_tick(void)
+{
+    uint32_t t = plat_ticks24();
+    while (mr != mw && (int32_t)(t - mt[mr % OUTQ]) >= 0) { plat_midi_send(mq[mr % OUTQ], TO_USB); mr = mr + 1; }
+}
 static uint32_t keys_was, btn_was, remote_was;
 static void input(void)
 {
@@ -77,7 +92,7 @@ static void input(void)
         if (d)
             em_encoder((int)k, (int)d);
     }
-    while (plat_midi_in(&pkt, &port)) ;
+    while (plat_midi_in(&pkt, &port)) em_midi(pkt, plat_midi_in_t24());
 }
 
 /* ---- the number in flash -----------------------------------------------------------------------
@@ -213,6 +228,72 @@ static void keep(void)                   /* what is new goes into the flash */
     if (!tidy() && have_wait)
         no_flash = 1;                    /* a flash that will not take it is not asked again and again */
 }
+/* ---- the sixteen places and the settings, in a sector of their own that no other firmware of ours knows (0xFE000) -------------
+ * After eight letters one record behind the other: which place, how long, a check, the bytes; the last one of a place counts. A new one is
+ * only written behind them, so the sound goes on; full, the sector is erased and written with what still counts, and that waits until no
+ * song plays. If somebody else's bytes lie there, nothing is written until SAVE has been pressed for it. */
+#define PLACES 0xFE000u
+static const uint8_t SIGN[8] = {'S', 'E', 'E', 'D', 'S', 'L', 'T', '1'};
+static uint32_t p_end; static int p_one = -1, p_full, p_bad;
+static uint32_t crc_(const uint8_t *h, const uint8_t *p, uint32_t n) { uint32_t c = 0xFFFFu, i, k; for (i = 0; i < n + 2u; i++) { c ^= (uint32_t)(i < 2 ? h[i] : p[i - 2u]) << 8; for (k = 0; k < 8; k++) c = c & 0x8000u ? c << 1 ^ 0x1021u : c << 1; } return c & 0xFFFFu; }
+static void places_load(void)
+{
+    const uint8_t *p = plat_data(PLACES);
+    uint32_t i, a = 8, blank = 1, mine = 1;
+    if (!p) { p_bad = 1; return; }
+    for (i = 0; i < 4096u; i++) { blank &= p[i] == 0xFF; if (i < 8) mine &= p[i] == SIGN[i]; }
+    p_end = 0;
+    if (blank) return;
+    if (!mine) { em_slots_other(1); return; }
+    while (a + 4u <= 4096u && p[a] != 0xFF) {
+        uint32_t n = p[a + 1];
+        if (p[a] > 16 || a + 4u + n > 4096u) { p_full = 1; break; }
+        if ((uint32_t)(p[a + 2] | p[a + 3] << 8) == crc_(p + a, p + a + 4, n)) em_slot_put(p[a], p + a + 4, (int)n);
+        else p_full = 1;                 /* the power went while it was written: a clean start with the next one */
+        a += 4u + n;
+    }
+    p_end = a;
+}
+static uint32_t place_(uint8_t *b, int i)
+{
+    int n, k; const uint8_t *q = em_slot(i, &n); uint32_t c;
+    b[0] = (uint8_t)i; b[1] = (uint8_t)n; c = crc_(b, q, (uint32_t)n); b[2] = (uint8_t)c; b[3] = (uint8_t)(c >> 8);
+    for (k = 0; k < n; k++) b[4 + k] = q[k];
+    return 4u + (uint32_t)n;
+}
+static void places_keep(void)
+{
+    static uint8_t b[4 + EM_SLOTMAX];
+    uint32_t n, i;
+    if (p_bad || no_flash) return;
+    if (em_slots_go()) p_full = 1;
+    if (p_one < 0 && (p_one = em_slot_take()) < 0) return;
+    if (!p_full && !p_end) {             /* (from RAM: the flash cannot be read while it is written, and refuses) */
+        for (i = 0; i < 8; i++) b[i] = SIGN[i];
+        if (plat_data_write(PLACES, b, 8)) { p_bad = 1; return; }
+        p_end = 8;
+    }
+    n = place_(b, p_one);
+    if (!p_full && p_end + n <= 4096u) {
+        const uint8_t *q;
+        if (plat_data_write(PLACES + p_end, b, n)) { p_bad = 1; return; }
+        q = plat_data(PLACES + p_end);
+        for (i = 0; i < n; i++) if (q[i] != b[i]) { p_full = 1; p_end += n; return; }
+        p_end += n; p_one = -1; return;
+    }
+    if (em_playing()) return;
+    send_rest();
+    {
+        uint8_t *m = (uint8_t *)em_scratch(); int k, l;
+        for (i = 0; i < 4096u; i++) m[i] = 0xFF;
+        for (i = 0; i < 8; i++) m[i] = SIGN[i];
+        for (k = 0, i = 8; k < 17; k++) { em_slot(k, &l); if (l && i + 4u + (uint32_t)l <= 4096u) i += place_(m + i, k); }
+        if (plat_data_erase(PLACES)) p_bad = 1;
+        else for (n = 0; n < i; n += 256u) plat_data_write(PLACES + n, m + n, 256);
+        p_end = i; p_full = 0; p_one = -1;
+        em_all_new();
+    }
+}
 static int last_start_failed(void)
 {
 #ifdef PLAT_HOST
@@ -239,6 +320,8 @@ void app_init(void)
         em_two_cores(core2_run, core2_wait);
 #endif
     load_all();
+    places_load();
+    eng_midi_out = midi_out;
     n = em_recs() > 1 ? em_last() : 0xFFFFFFFFu;
     if (n != 0xFFFFFFFFu && !last_start_failed()) em_set_number(n);
     em_intro();
@@ -249,6 +332,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t t0 = plat_ticks24(), us;
     float m = (float)master_q12 * (1.0f / 4096.0f), g = m * m;
     uint32_t i;
+    block_at = t0; eng_time(t0);
     em_render(lr, n);
     for (i = 0; i < n; i++) {
         now += (g - now) * 0.004f;
@@ -313,7 +397,7 @@ void app_frame(void)
     plat_glow(1);
     plat_play_red(0);
     plat_leds(em_button_leds(), em_key_leds());
-    if (!em_composing()) keep();
+    if (!em_composing()) { keep(); places_keep(); }
 }
 void app_input_only(void) { input(); }
 void app_say(const char *a, const char *b)

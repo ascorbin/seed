@@ -71,8 +71,24 @@ void eng_arp(int mode, int rate, int oct);
 void eng_layer(int ch, int pct);        /* a layer's level, 80: as the song has it */
 const char *ins_name(int ch, int i);
 /* punched in while held, any number at once; of those that need the tape (1/8 .. TAPE STOP) the last one pressed */
-enum { X_LOW, X_HIGH, X_PHONE, X_RISE, X_L8, X_L16, X_L32, X_TRIP, X_REV, X_STOP, X_GATE, X_CRUSH, X_ECHO, X_SPACE, X_MELO, X_DRUM, NX_ };
+enum { X_LOW, X_HIGH, X_PHONE, X_RISE, X_L8, X_L16, X_L32, X_TRIP, X_REV, X_STOP, X_GATE, X_CRUSH, X_ECHO, X_SPACE, X_MELO, X_DRUM, X_SDRUM, X_SBASS, X_SYOU, X_MBASS, X_MYOU, NX_ };      /* (MELO, DRUM: these alone; then the black keys: solo, together what is held; mute) */
 void eng_fx(int x, int on);
 uint32_t eng_fx_on(void);
+/* the hands on the rack, 0..100, 50: as the song has it. echo, space, its size, feedback, pump; the echo's time 0: the song's, 1..6 */
+enum { H_ECHO, H_SPACE, H_SIZE, H_TIME, H_FB, H_PUMP, NHAND };
+extern volatile uint8_t eng_hand[NHAND];
+/* MIDI: sync 0 off, 1 follows a clock, 2 gives one; notes: out they go, each layer (and what is played on top, 8) on its channel, 0: none.
+ * A packet is USB's: cable and kind, status, two bytes. Times are in 24 000 000ths of a second and may wrap */
+extern volatile uint8_t eng_sync, eng_notes, eng_local, eng_chan[NCH + 1];
+int eng_midi_in(uint32_t pkt, uint32_t t);   /* 1: begin to play now, 2: stop */
+void eng_midi_quiet(void);
+int eng_clocked(void);                   /* a clock is there, and followed */
+/* the roll: up to 64 steps of a sixteenth over the song, played by what is on top. A note: the step, the key (white + 7 an octave, + 14; bit 6: the
+ * black one over it), how many steps - 1, velocity: 6, 7, 4, 7 bits */
+#define NROLL 64
+typedef struct { uint8_t bars, n, v[NROLL][3]; } Roll;       /* bars 0: silent */
+extern Roll roll_;
+#define RV(q) ((uint32_t)(q)[0] | (uint32_t)(q)[1] << 8 | (uint32_t)(q)[2] << 16)
+int em_roll_note(int key, int *ch, int *in);
 /* tops: which of a kit */
 enum { K_CLOSED, K_OPEN, K_RIDE, K_SHAKER, K_TAMB, K_P1, K_P2, K_P3 };

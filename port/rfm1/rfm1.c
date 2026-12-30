@@ -3,6 +3,7 @@
  * and the panel struct carries the keys in, the picture and the lights out. Made after h1's port by Jake Handy
  * (MIT, LICENSES/h1-MIT.txt), by way of OM-1. */
 #include "../../core/em.h"
+#include "../../core/song.h"
 
 #define EXPORT(name) __attribute__((used, visibility("default"), export_name(#name)))
 typedef unsigned long size_t_;
@@ -118,11 +119,30 @@ static uint32_t booted, flash_writes, ms_now, fifo;
 static uint32_t kept = 0xFFFFFFFFu;
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
 static uint32_t get32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
+/* and the sixteen places with the settings, 256 bytes each: how long, the bytes */
+#define PLACES 8192u
+#define MAGIC2 0x534D4445u               /* "EDMS" */
+static void save_places(void)
+{
+    uint32_t i, sum = 0; int n, k;
+    while (em_slot_take() >= 0) ;
+    for (i = 0; i < 17; i++) { uint8_t *d = image + PLACES + 256u + i * 256u; const uint8_t *q = em_slot((int)i, &n); d[0] = (uint8_t)n; for (k = 0; k < n; k++) d[1 + k] = q[k]; for (k = 0; k <= n; k++) sum = sum * 31u + d[k]; }
+    put32(image + PLACES, MAGIC2); put32(image + PLACES + 4, sum);
+}
+static void load_places(void)
+{
+    uint32_t i, sum = 0; int k;
+    if (get32(image + PLACES) != MAGIC2) return;
+    for (i = 0; i < 17; i++) { const uint8_t *d = image + PLACES + 256u + i * 256u; for (k = 0; k <= d[0]; k++) sum = sum * 31u + d[k]; }
+    if (sum != get32(image + PLACES + 4)) return;
+    for (i = 0; i < 17; i++) { const uint8_t *d = image + PLACES + 256u + i * 256u; if (d[0]) em_slot_put((int)i, d + 1, d[0]); }
+}
 static void save(void)
 {
     uint32_t n = em_number(), i, c = (uint32_t)em_recs(), sum = c, r;
     while (em_take(&r)) ;
     if (n >= 1000000000u || em_version() == kept) return;
+    save_places();
     put32(image, MAGIC); put32(image + 4, n); put32(image + 8, c);
     for (i = 0; i < c; i++) { r = em_rec((int)i); put32(image + 12 + 4 * i, r); sum = sum * 31u + r; }
     put32(image + 12 + 4 * c, sum); kept = em_version(); flash_writes++;
@@ -219,6 +239,7 @@ static void c_options(const char *path, int no_flash, int save, int headless)
     (void)path; (void)no_flash; (void)save; (void)headless;
 }
 static int c_boot_options(int fail, const char *reason, int stage) { (void)fail; (void)reason; (void)stage; return 1; }
+static void midi_out(uint32_t pkt);
 static void c_init(int demo)
 {
     uint32_t i, r, c;
@@ -237,7 +258,9 @@ static void c_init(int demo)
     if (!panel.master)
         panel.master = 820;
     em_init();
+    load_places();
     load();
+    eng_midi_out = midi_out;
     em_intro();
     fifo = 0;
     keys_was = btn_was = 0;
@@ -271,7 +294,7 @@ static void c_audio(int16_t *out, uint32_t frames)
     while (frames--) {
         uint32_t i;
         if (!booted) { *out++ = 0; *out++ = 0; continue; }
-        if (!fifo) { em_render(b, BLOCK); fifo = BLOCK; }
+        if (!fifo) { eng_time(ms_now * 24000u); em_render(b, BLOCK); fifo = BLOCK; }
         i = (BLOCK - fifo--) * 2u;
         gain_now += (gain - gain_now) * 0.004f;
         for (int c = 0; c < 2; c++) {
@@ -280,8 +303,10 @@ static void c_audio(int16_t *out, uint32_t frames)
         }
     }
 }
-static int c_midi_in(uint32_t pkt) { (void)pkt; return 1; }
-static int c_midi_out_take(uint32_t *pkt) { (void)pkt; return 0; }
+static uint32_t mq[256], mw, mr;
+static void midi_out(uint32_t pkt) { if (mw - mr < 256u) mq[mw++ & 255u] = pkt; }
+static int c_midi_in(uint32_t pkt) { if (booted) em_midi(pkt, ms_now * 24000u); return 1; }
+static int c_midi_out_take(uint32_t *pkt) { if (mr == mw) return 0; *pkt = mq[mr++ & 255u]; return 1; }
 static void c_dump(void) {}
 static void c_stats(uint32_t *shed, uint32_t *cpu) { if (shed) *shed = 0; if (cpu) *cpu = 0; }
 static void put_str(char *buf, uint32_t n, const char *s)
