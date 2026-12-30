@@ -4,6 +4,8 @@ Called EDM Machine up to v0.07; the files of the build, the .rfm1's id and the b
 
 A firmware for the M-VAVE FM-1 synthesizer by Owi Mahn. Dial a number from 0 to 999 999 999, press REC, and a whole dance track of four to seven minutes is composed. The same number is always the same song.
 
+**Over 10,000 years of music:** there are a billion numbers, and a song lasts 5 minutes and 27 seconds on average (measured over 60,000 random numbers). Playing them all, day and night, would take about 10,350 years.
+
 ![The screens](docs/screens.png)
 
 **Play it, or install it from the browser, with a manual:** [owimahn.de/seed](https://owimahn.de/seed/)
