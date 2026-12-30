@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEED
  * Description: The SEED page with its screens, the installer for the M-VAVE FM-1 and a counter of installs. The counter keeps one number and nothing about visitors.
- * Version: 1.0
+ * Version: 1.2
  * Author: Owi Mahn
  * License: MIT
  * Update URI: https://owimahn.de/seed/
@@ -72,7 +72,8 @@ add_action( 'template_redirect', function () {
 			}, $h );
 			$h = null === $r ? $h : $r;
 		}
-		return $h;
+		/* a new version of the player gets a new address, so that no browser shows the old one */
+		return str_replace( 'files/seed-play.html"', 'files/seed-play.html?' . filemtime( __DIR__ . '/files/seed-play.html' ) . '"', $h );
 	} );
 } );
 

@@ -5,7 +5,7 @@
   "author": "Owi Mahn",
   "license": "MIT",
   "tagline": "A number is a song",
-  "description": "Dial a number from 0 to 999,999,999, press REC, and a whole dance track of four to seven minutes is composed: 64 kinds in 8 genres, 128 instruments. The same number is always the same song. Play its scale on top with any of them, punch in 16 effects, scroll through the song. Roll random numbers, keep favorites, let one song follow the other.",
+  "description": "Dial a number from 0 to 999,999,999, press REC, and a whole dance track of four to seven minutes is composed. 64 kinds in 8 genres, from deep house, dub techno, schranz and rominimal to Goa, jungle, italo disco and IDM. On owimahn.de/seed each song can be rendered as up to 8 stereo stems (WAV) and as MIDI. The same number is always the same song. Play its scale on top, swap its 128 instruments, punch in 16 effects, keep favorites, let one song follow the other.",
   "tags": ["generative", "sequencer", "synth"],
   "install": "https://owimahn.de/seed/",
   "source": "https://github.com/ascorbin/seed",
