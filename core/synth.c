@@ -323,7 +323,10 @@ int eng_swapped(int ch) { return swap[ch & 7]; }
 void eng_layer(int ch, int pct) { f32 v = (f32)pct * (1.0f / 80.0f); layer_[ch & 7] = v * v; }
 /* ---- notes out: what begins says for how long, and its end is sent when that is over ---- */
 #define NMO 40
-static struct { f32 left; uint8_t ch, note, key, on; } mo[NMO];
+static struct { f32 left; uint8_t ch, note, key, on, tr; } mo[NMO];
+static volatile uint32_t off_; static uint32_t was_off;      /* the tracks that are off */
+void eng_mute(uint32_t off) { off_ = off & ((2u << NCH) - 1u); }
+uint32_t eng_muted(void) { return off_; }
 static volatile int mo_quiet; static f32 mclk; static int mplay;
 void eng_midi_quiet(void) { mo_quiet = 1; }
 static void mo_end(int i) { mo[i].on = 0; if (eng_midi_out) eng_midi_out(0x08u | (0x80u | mo[i].ch) << 8 | (uint32_t)mo[i].note << 16 | 64u << 24); }
@@ -334,7 +337,7 @@ static EM_SLOW void mo_note(const Ev *v, int ch, int in, int live, int key)
 {
     static const uint8_t TOP_[5] = {42, 46, 51, 70, 54}, PC[8] = {63, 64, 60, 75, 56, 48, 45, 76};
     int n[5], nn = 1, k, i, b, mc = eng_chan[live ? NCH : ch]; f32 g = v->gate >= 200 ? (f32)((v->gate - 198) * 48) : (f32)v->gate;
-    if (!mc) return;
+    if (!mc || off_ >> (live ? NCH : ch) & 1u) return;
     n[0] = v->note + (live ? 0 : semi_);
     if (ch == C_KICK) n[0] = 36; else if (ch == C_SNARE) n[0] = in == 4 || in == 9 ? 37 : in == 0 || in == 7 || in == 10 || in == 13 ? 39 : 38; else if (ch == C_TOPS) n[0] = v->note < 5 ? TOP_[v->note] : PC[v->gate & 7]; else if (ch == C_FX) n[0] = 36 + in;
     if (ch == C_CHORD && !live) { const int8_t *x = song.vox[v->note]; nn = iclamp(x[0], 1, 5); for (k = 0; k < nn; k++) n[k] = x[k + 1] + semi_; }
@@ -343,7 +346,7 @@ static EM_SLOW void mo_note(const Ev *v, int ch, int in, int live, int key)
         int p = iclamp(n[k], 0, 127);
         for (i = 0, b = -1; i < NMO; i++) { if (mo[i].on && mo[i].note == p && mo[i].ch == mc - 1) mo_end(i); if (!mo[i].on && b < 0) b = i; }
         if (b < 0) { b = 0; for (i = 1; i < NMO; i++) if (mo[i].left < mo[b].left) b = i; mo_end(b); }
-        mo[b].on = 1; mo[b].note = (uint8_t)p; mo[b].ch = (uint8_t)(mc - 1); mo[b].key = (uint8_t)(live == 1 ? key : NOKEY); mo[b].left = live == 1 ? 1e9f : g;
+        mo[b].on = 1; mo[b].note = (uint8_t)p; mo[b].ch = (uint8_t)(mc - 1); mo[b].key = (uint8_t)(live == 1 ? key : NOKEY); mo[b].left = live == 1 ? 1e9f : g; mo[b].tr = (uint8_t)(live ? NCH : ch);
         if (eng_midi_out) eng_midi_out(0x09u | (0x90u | (uint32_t)(mc - 1)) << 8 | (uint32_t)p << 16 | (uint32_t)imax(1, v->vel & 127) << 24);
     }
 }
@@ -756,7 +759,7 @@ static f32 warp(f32 t)                               /* swing: the second sixtee
     return (i + (f < 0.5f ? f * 2 * h : h + (f - 0.5f) * 2 * (1 - h))) * 24.0f;
 }
 static void find(void) { uint32_t a = 0, b = song.nev; while (a < b) { uint32_t m = (a + b) / 2; if (warp((f32)song.ev[m].t) < pos) a = m + 1; else b = m; } evi = a; }
-static f32 mute_[2] = {1, 1}, part_[4] = {1, 1, 1, 1}, cuts[NCH];      /* part_: drums, bass, the rest, what is played on top */
+static f32 trk_[NCH + 1] = {1, 1, 1, 1, 1, 1, 1, 1, 1}, cuts[NCH];      /* trk_: how far each track is open */
 static int pi_;                                      /* the part that is on */
 static f32 curve(const Cv *v, f32 u, f32 t)          /* where a curve is: u through the part, t in ticks */
 {
@@ -855,6 +858,7 @@ static void prepare(void)
     }
     if (!song.ok) { pos = 0; }
     if (mo_quiet) { mo_quiet = 0; mo_off(-1); }
+    if (off_ != was_off) { uint32_t m = off_; for (i = 0; i < NMO; i++) if (mo[i].on && (m & ~was_off) >> mo[i].tr & 1u) mo_end(i); was_off = m; }
     if (playing != mplay && !STEM_) {                /* begun or stopped, whoever did it */
         mplay = playing;
         if (!playing) mo_off(NOKEY); else if (!follow) xl = 0;
@@ -884,13 +888,8 @@ static void prepare(void)
         eng_slice = (uint8_t)c;
         if (eng_sync == 2 && !STEM_) { for (mclk += playing ? per : pr; mclk >= 2; mclk -= 2) mo_real(0xF8); }
         for (k = 0; k < NMO; k++) if (mo[k].on && mo[k].left < 1e8f && (mo[k].left -= per) <= 0) mo_end(k);
-        mute_[0] += ((fx_on >> X_MELO & 1u ? 0.0f : 1.0f) - mute_[0]) * 0.25f; mute_[1] += ((fx_on >> X_DRUM & 1u ? 0.0f : 1.0f) - mute_[1]) * 0.25f;
-        if (mute_[0] < 1e-5f) mute_[0] = 1e-5f; if (mute_[1] < 1e-5f) mute_[1] = 1e-5f; if (mute_[0] > 0.999f) mute_[0] = 1; if (mute_[1] > 0.999f) mute_[1] = 1;
-        {
-            uint32_t s = fx_on >> X_SDRUM & 7u; int on[4]; on[0] = !s || (s & 1u); on[1] = (!s || (s & 2u)) && !(fx_on >> X_MBASS & 1u); on[2] = !s; on[3] = (!s || (s & 4u)) && !(fx_on >> X_MYOU & 1u);
-            for (k = 0; k < 4; k++) { part_[k] += ((on[k] ? 1.0f : 0.0f) - part_[k]) * 0.25f; if (part_[k] < 1e-5f) part_[k] = 1e-5f; if (part_[k] > 0.999f) part_[k] = 1; }
-            you_[c + 1] = part_[3];
-        }
+        for (k = 0; k <= NCH; k++) { f32 *t = &trk_[k]; *t += ((!STEM_ && off_ >> k & 1u ? 0.0f : 1.0f) - *t) * 0.25f; if (*t < 1e-5f) *t = 1e-5f; if (*t > 0.999f) *t = 1; }
+        you_[c + 1] = trk_[NCH];
         if (playing) {
             const Auto *m;
             f32 end = pos + per, fu;
@@ -901,7 +900,7 @@ static void prepare(void)
             m = &song.part[pi_]; fu = clampf((pos - (f32)(m->bar * TPBAR)) / (f32)(m->bars * TPBAR), 0, 1);
             for (k = 0; k < NCH; k++) {
                 f32 l = curve(&m->c[k][P_LEV], fu, pos) * (1.0f / 200.0f), q;
-                chl[k][c + 1] = l * l * mute_[k > C_TOPS] * part_[k <= C_TOPS ? 0 : k == C_BASS ? 1 : 2] * layer_[k];
+                chl[k][c + 1] = l * l * trk_[k] * layer_[k];
                 q = (curve(&m->c[k][P_CUT], fu, pos) - 128) * (1.0f / 16.0f) + (curve(&m->c[k][P_WOB], fu, pos) - 128) * (1.0f / 24.0f);
                 cuts[k] += (q - cuts[k]) * 0.45f + 1e-9f; chc[k][c] = chc[k][c + 1] = cuts[k];
             }
@@ -987,12 +986,12 @@ static f32 hge = 1, hgs = 1, loc_ = 1;
 /* echo and space in one go, N frames */
 EM_HOT static void rack_(uint32_t N)
 {
-    f32 *L = bl[0], *R = br[0], *E = be[0], *S = bs[0], tgt, efb = fx_on >> X_ECHO & 1u ? 0.82f : eng_hand[H_FB] == 50 ? (f32)song.efb * 0.01f : clampf((f32)song.efb * 0.01f * hand(H_FB), 0, 0.90f), dw = 0.35f + 0.65f * pump_[nc];
+    f32 *L = bl[0], *R = br[0], *E = be[0], *S = bs[0], tgt, efb = eng_hand[H_FB] == 50 ? (f32)song.efb * 0.01f : clampf((f32)song.efb * 0.01f * hand(H_FB), 0, 0.90f), dw = 0.35f + 0.65f * pump_[nc];
     static const f32 ET[4] = {0.75f, 0.5f, 0.6667f, 1.0f}, HT[6] = {0.25f, 0.33333f, 0.5f, 0.6667f, 0.75f, 1.0f}; f32 he = hand(H_ECHO), hs = hand(H_SPACE);
     uint32_t i; int j, k;
     tgt = clampf(beat_s * (eng_hand[H_TIME] ? HT[(eng_hand[H_TIME] - 1) % 6] : ET[song.echo & 3]) * (FS / 2), 400, EN - 8);
     hge += (he - hge) * 0.1f; hgs += (hs - hgs) * 0.1f; if (absf(he - hge) < 0.001f) hge = he; if (absf(hs - hgs) < 0.001f) hgs = hs;
-    dcy += (clampf(0.70f + 0.24f * (f32)song.room * 0.01f + 0.05f * m_wash + (f32)((int)eng_hand[H_SIZE] - 50) * 0.006f, 0.2f, 0.985f) - dcy) * 0.05f; if (fx_on >> X_SPACE & 1u) dcy = 0.985f;
+    dcy += (clampf(0.70f + 0.24f * (f32)song.room * 0.01f + 0.05f * m_wash + (f32)((int)eng_hand[H_SIZE] - 50) * 0.006f, 0.2f, 0.985f) - dcy) * 0.05f;
     rlfo = fr(rlfo + 0.4f * TSTEP * (f32)nc);
     for (i = 0; i < N; i += 2) {
         f32 in = (E[i] + E[i + 1]) * 0.5f * hge, a, b, f, rv = (S[i] + S[i + 1]) * 0.5f * hgs, o[RL], sum, l, r;
@@ -1022,8 +1021,9 @@ static int16_t tape[2][PN] EM_POOL;
 static uint32_t tw, tbase;               /* where it writes; the piece that goes round */
 static int32_t tlen, tpos, twait;        /* its length, the place in it, how long until it starts */
 static int tnow = -1;
-static f32 stopv, stopp, tfade, pf[3][2][2], pfc[3], rise, gph, gg = 1, crz[2], crm, dry_ = 1, snd[2];
+static f32 stopv, stopp, tfade, pf[2][2][2], pfc[2], gph, gg = 1, crz[2], crm;
 static int crn;
+static int32_t spn, spd; static f32 spv, spr;      /* the record comes up to speed again: samples left, of how many, from which speed, how far it lags */
 void eng_fx(int x, int on)
 {
     if (x < 0 || x >= NX_) return;
@@ -1035,21 +1035,23 @@ void eng_fx(int x, int on)
 }
 uint32_t eng_fx_on(void) { return fx_on; }
 FN f32 frac_to(f32 p, f32 len) { f32 q = p / len; return q - (f32)(int32_t)q; }
-static void punch_sends(int N)                       /* before the rack: the mix into the echo and the space */
-{
-    f32 a = fx_on >> X_ECHO & 1u ? 0.45f : 0.0f, b = fx_on >> X_SPACE & 1u ? 0.38f : 0.0f; int i;
-    if (a == 0 && b == 0 && snd[0] < 1e-4f && snd[1] < 1e-4f) { snd[0] = snd[1] = 0; return; }
-    for (i = 0; i < N; i++) { f32 m = bl[0][i] + br[0][i]; snd[0] += (a - snd[0]) * 0.004f; snd[1] += (b - snd[1]) * 0.004f; be[0][i] += m * snd[0]; bs[0][i] += m * snd[1]; }
-}
 EM_HOT static void punch_(uint32_t n)
 {
     f32 *L = bl[0], *R = br[0]; int N = (int)n, i, j, k, want = fx_tape;
     /* the tape */
     if (want != tnow) {
-        tnow = want; tfade = 0;
+        int was = tnow;
+        tnow = want; tfade = 0; spn = 0;
         if (want == X_STOP) { stopp = 0; stopv = 1; tbase = tw; }
+        else if (want < 0 && was == X_STOP) {        /* let go: from the speed it has up to its own, and there, on an eighth, the song is where it would have been */
+            f32 e = 24.0f * spt, d = playing ? (1 - frac_to(maxf(pos - (f32)N / spt, 0), 24.0f)) * e : e, lag; const f32 most = PN - 300;
+            while (d < 10000.0f) d += e;
+            d = minf(d, 2 * most); spv = maxf(stopv, 0); lag = spv > 0 ? (f32)(int32_t)(tw - tbase) - stopp : 0;
+            lag = minf(lag, most - d * (1 - spv) * 0.5f); if (lag < 0) lag = 0;
+            spr = lag; spn = spd = (int32_t)d; tfade = 1;
+        }
         else if (want >= 0) {                        /* the piece begins on the grid, and comes round as soon as it is over */
-            f32 tk = want == X_L8 || want == X_REV ? 24.0f : want == X_L16 ? 12.0f : want == X_L32 ? 6.0f : 16.0f; int32_t in;
+            f32 tk = want == X_L8 || want == X_REV ? 24.0f : 12.0f; int32_t in;
             tlen = imin((int32_t)(tk * spt), PN - 64); in = playing ? (int32_t)(frac_to(pos, tk) * tk * spt) : 0; in -= N;      /* (pos is this block's end) */
             if (in < 0) in = 0;
             tbase = tw - (uint32_t)in; twait = tlen - in; tpos = 0;
@@ -1070,17 +1072,22 @@ EM_HOT static void punch_(uint32_t n)
                 if (++tpos >= tlen) tpos = 0;
             }
         }
+        if (spn > 0) {
+            f32 v = 1 - (1 - spv) * (f32)spn / (f32)spd, w = minf(1, v * 6), u = spn < 256 ? (f32)spn * (1.0f / 256.0f) : 1.0f, z, f; int32_t g = (int32_t)spr; uint32_t a;
+            f = spr - (f32)g; a = tw - 1u - (uint32_t)g; z = 1 - f;      /* (between one sample and the one before it) */
+            l = l * (1 - u) + (z * (f32)tape[0][a & (PN - 1)] + f * (f32)tape[0][(a - 1u) & (PN - 1)]) * (1.0f / 12000.0f) * w * u; q = q * (1 - u) + (z * (f32)tape[1][a & (PN - 1)] + f * (f32)tape[1][(a - 1u) & (PN - 1)]) * (1.0f / 12000.0f) * w * u;
+            spr += 1 - v; spn--;
+        }
         if (tfade < 1) { tfade += 1.0f / 200.0f; if (tnow < 0) { l *= tfade; q *= tfade; } }
         L[i] = l; R[i] = q;
     }
     /* coarser */
-    crm += ((fx_on >> X_CRUSH & 1u ? 1.0f : m_bits) - crm) * 0.4f; if (crm < 1e-4f) crm = 0;
+    crm += ((m_bits) - crm) * 0.4f; if (crm < 1e-4f) crm = 0;
     if (crm > 0.01f) for (i = 0; i < N; i++) { if (--crn <= 0) { crn = 9; crz[0] = (f32)(int32_t)(L[i] * 20.0f) * 0.05f; crz[1] = (f32)(int32_t)(R[i] * 20.0f) * 0.05f; } L[i] += (crz[0] * 0.8f - L[i]) * crm; R[i] += (crz[1] * 0.8f - R[i]) * crm; }
-    /* three filters that glide in and out: 0 low pass, 1 high pass, 2 low pass for the telephone */
-    rise = fx_on >> X_RISE & 1u ? minf(1, rise + (f32)N / (FS * beat_s * 8)) : 0;
-    for (k = 0; k < 3; k++) {
-        int on = k == 0 ? (int)(fx_on >> X_LOW & 1u) : k == 1 ? (fx_on >> X_HIGH & 1u) || (fx_on >> X_PHONE & 1u) || rise > 0 : (int)(fx_on >> X_PHONE & 1u), hp = k == 1;
-        f32 open = hp ? -1.0f : 9.0f, to = on ? k == 0 ? 2.9f : k == 2 ? 5.7f : fx_on >> X_HIGH & 1u ? 5.0f : fx_on >> X_PHONE & 1u ? 4.0f : 0.8f + rise * 5.4f : open, fg, kq = k == 0 ? 0.55f : 0.9f, r1, b0;
+    /* two filters that glide in and out: 0 low pass, 1 high pass */
+    for (k = 0; k < 2; k++) {
+        int on = (int)(fx_on >> (X_LOW + k) & 1u), hp = k == 1;
+        f32 open = hp ? -1.0f : 9.0f, to = on ? hp ? 5.0f : 2.9f : open, fg, kq = hp ? 0.9f : 0.55f, r1, b0;
         pfc[k] += (to - pfc[k]) * (on ? 0.12f : 0.25f);
         if (!on && absf(pfc[k] - open) < 0.3f) { pfc[k] = open; pf[k][0][0] = pf[k][0][1] = pf[k][1][0] = pf[k][1][1] = 0; continue; }
         fg = tanx(PI * clampf(40 * exp2x(pfc[k]), 20, 16000) / FS); r1 = fg + kq; b0 = fg / (1 + fg * r1);
@@ -1097,7 +1104,6 @@ EM_HOT static void punch_(uint32_t n)
         if (playing) gph = frac_to(maxf(pos - (f32)N / spt, 0), 12.0f);
         for (i = 0; i < N; i++) { f32 to = (fx_on >> X_GATE & 1u) && gph > 0.5f ? 0.0f : 1.0f; gg += (to - gg) * 0.02f; L[i] *= gg; R[i] *= gg; gph += st; if (gph >= 1) gph -= 1; }
     } else gg = 1;
-    { f32 to = fx_on >> X_SPACE & 1u ? 0.75f : 1.0f; dry_ += (to - dry_) * 0.2f; if (dry_ < 0.999f) for (i = 0; i < N; i++) { L[i] *= dry_; R[i] *= dry_; } }
 }
 static void (*volatile punch)(uint32_t) = punch_;
 
@@ -1111,7 +1117,6 @@ void em_render(int32_t *lr, uint32_t n)
     half(0);
     if (!two || c_wait() != 0) half(1);
     for (i = 0; i < N; i++) { L[i] += bl[1][i] + 1e-12f; R[i] += br[1][i] + 1e-12f; be[0][i] += be[1][i]; bs[0][i] += bs[1][i]; }
-    punch_sends(N);
     rack((uint32_t)N);
     punch((uint32_t)N);
     /* the low end is taken out while it builds up, and comes back with the drop */
@@ -1201,7 +1206,7 @@ void eng_init(void)
     for (i = 0; i < NMO; i++) mo[i].on = 0;
     mclk = 0; mplay = mo_quiet = 0; xgood = xarm = xl = xon = want_off = 0; xspp = -1; hge = hand(H_ECHO); hgs = hand(H_SPACE); loc_ = 1;
     tempo_ = semi_ = loop_n = arp_m = 0; swing_ = -1; an_ = 0; aoff = -1; apos = 0;
-    pos = 0; evi = 0; spt = FS * 60.0f / (125.0f * (f32)TPQ); beat_s = 0.48f; want_seek = -1; want_quiet = 0; qi_r = qi_w; live_now = live_lev = 1; for (i = 0; i <= MAXC; i++) you_[i] = 1; for (i = 0; i < 4; i++) part_[i] = 1; fx_on = 0; fx_tape = tnow = -1; tw = 0; tfade = 1; rise = gph = 0; gg = dry_ = 1; crm = 0; crn = 0; snd[0] = snd[1] = 0; mute_[0] = mute_[1] = 1; next_line = 0;
-    for (i = 0; i < 3; i++) { pfc[i] = i == 1 ? -1.0f : 9.0f; pf[i][0][0] = pf[i][0][1] = pf[i][1][0] = pf[i][1][1] = 0; }
+    pos = 0; evi = 0; spt = FS * 60.0f / (125.0f * (f32)TPQ); beat_s = 0.48f; want_seek = -1; want_quiet = 0; qi_r = qi_w; live_now = live_lev = 1; for (i = 0; i <= MAXC; i++) you_[i] = 1; for (i = 0; i <= NCH; i++) trk_[i] = 1; off_ = was_off = 0; spn = 0; fx_on = 0; fx_tape = tnow = -1; tw = 0; tfade = 1; gph = 0; gg = 1; crm = 0; crn = 0; next_line = 0;
+    for (i = 0; i < 2; i++) { pfc[i] = i == 1 ? -1.0f : 9.0f; pf[i][0][0] = pf[i][0][1] = pf[i][1][0] = pf[i][1][1] = 0; }
     for (i = 0; i < PN; i++) tape[0][i] = tape[1][i] = 0;
 }

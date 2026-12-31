@@ -70,8 +70,11 @@ void eng_loop(int bar, int bars);        /* these bars again and again; bars 0: 
 void eng_arp(int mode, int rate, int oct);
 void eng_layer(int ch, int pct);        /* a layer's level, 80: as the song has it */
 const char *ins_name(int ch, int i);
-/* punched in while held, any number at once; of those that need the tape (1/8 .. TAPE STOP) the last one pressed */
-enum { X_LOW, X_HIGH, X_PHONE, X_RISE, X_L8, X_L16, X_L32, X_TRIP, X_REV, X_STOP, X_GATE, X_CRUSH, X_ECHO, X_SPACE, X_MELO, X_DRUM, X_SDRUM, X_SBASS, X_SYOU, X_MBASS, X_MYOU, NX_ };      /* (MELO, DRUM: these alone; then the black keys: solo, together what is held; mute) */
+/* punched in while held, any number at once; of those that need the tape (1/8 .. STOP) the last one pressed. STOP: like a record, and up to speed again when it is let go */
+enum { X_LOW, X_HIGH, X_GATE, X_L8, X_L16, X_REV, X_STOP, NX_ };
+/* tracks that are off, a bit each, NCH: what is played on top. Neither heard nor sent as notes; a stem is written all the same */
+void eng_mute(uint32_t off);
+uint32_t eng_muted(void);
 void eng_fx(int x, int on);
 uint32_t eng_fx_on(void);
 /* the hands on the rack, 0..100, 50: as the song has it. echo, space, its size, feedback, pump; the echo's time 0: the song's, 1..6 */

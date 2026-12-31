@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>SEED v0.083 zum Spielen</title>
+<html lang="de"><head><meta charset="utf-8"><title>SEED v0.084 zum Spielen</title>
 <meta name="claude:search" content="Spielbare Fassung der Synthesizer-Firmware SEED für den M-Vave FM-1 im Browser: eine Zahl von 0 bis 999 999 999 wählen, REC komponiert daraus einen EDM-Song von vier bis sieben Minuten, PLAY spielt ihn. Darüber mit eigenen Tasten spielen, Effekte einwerfen, durch den Song scrollen. Drehregler, Timeline, Klaviatur, Farbe je Zahl. Export des Songs als MIDI und als Stems in WAV.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -23,7 +23,7 @@ ul{margin:18px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:2px sol
 :focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
 ::placeholder{color:inherit;opacity:.75}@media(prefers-reduced-motion:reduce){body{transition:none}}
 </style></head><body><main>
-<h1>SEED v0.083</h1>
+<h1>SEED v0.084</h1>
 <div id="dev"><div id="scr"><canvas id="lcd" width="240" height="240" aria-label="Bildschirm: die Zahl und die Timeline des Songs"></canvas><button id="go">Ton einschalten</button></div>
 <div id="kn"></div><div id="bt"><button data-b="0">FX</button><button data-b="1">SEL</button><button data-b="2">ENV</button><button data-b="3">LFO</button><button data-b="4">EDIT</button><button data-b="5">GLOBAL</button><button data-b="6">HOME</button><button data-b="7">SAVE</button><button data-b="8">ARP</button><button data-b="9">SEQ</button><button data-b="12">OCT-</button><button data-b="13">OCT+</button><button id="play" data-b="10">PLAY</button><button id="rec" data-b="11">REC</button></div><div id="ks" aria-label="Klaviatur mit 27 Tasten"></div></div>
 <form id="f"><label for="n">Zahl eintippen (nur hier im Browser)</label><input id="n" inputmode="numeric" maxlength="11" placeholder="0 bis 999999999"><button>Komponieren</button></form>
@@ -40,7 +40,7 @@ ul{margin:18px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:2px sol
 <li><b>EDIT</b> ändert den laufenden Song: KNOB 1 Tempo, KNOB 2 Tonart, KNOB 3 Swing. REC setzt alles zurück.</li>
 <li><b>ENV</b> tauscht Instrumente im laufenden Song aus: KNOB 1 wählt die Spur, KNOB 2 einen von 16 Klängen, KNOB 3 ihre Lautstärke.</li>
 <li><b>Export:</b> MIDI enthält Noten, Tempo, Songteile und die Filterfahrten (CC 74 und 71). Stems sind WAV-Dateien, eine je Spur, vor der Summenbearbeitung.</li>
-<li><b>FX</b> antippen, dann weiße Tasten halten: 16 Effekte auf den ganzen Mix, auch mehrere zugleich. Die schwarzen Tasten: SOLO für Drums, Bass und YOU, MUTE für Bass und YOU. Mit KNOB 1 bis 3 oder noch einmal FX: Echo, Hall, Hallgröße, danach Echozeit, Wiederholungen und Pumpen. HOME führt zurück.</li>
+<li><b>FX</b> antippen: Die weißen Tasten 1 bis 9 schalten die acht Spuren und YOU aus und wieder an, auch für die MIDI-Ausgabe; die Stems bleiben vollständig. YOU geht von selbst an, sobald du spielst. Die Auswahl bleibt von Song zu Song. Auf HOME steht dann zum Beispiel „3 TRACKS OFF“. Die Tasten 10 bis 16 halten: LPF, HPF, REV, GATE, 1/8, 1/16 und STOP, das wie eine Platte anhält und beim Loslassen wieder anläuft. Mit KNOB 1 bis 3 oder noch einmal FX: Echo, Hall, Hallgröße, danach Echozeit, Wiederholungen und Pumpen. HOME führt zurück.</li>
 <li><b>Computertastatur:</b> A S D F G H J K L Ö Ä sind weiße Tasten, W E R Z U O P Ü schwarze, X ist FX, Leertaste PLAY. Regler mit Ziehen, Mausrad oder Pfeiltasten.</li></ul>
 </main>
 <script>{

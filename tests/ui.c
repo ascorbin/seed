@@ -24,7 +24,11 @@ int main(void)
     q = em_number(); tap(B_SEL_); for (i = 0; i < NSTYLE; i++) { em_encoder(i & 1 ? E_K1 : E_K2, 1); go(1); } em_encoder(E_K2, 3); em_encoder(E_K3, 5); em_encoder(E_K3, -3); go(30); OK(em_number() == q && em_playing()); tap(B_REC_); go(90); OK(em_playing() && em_number() != q); for (i = 0; i < 7; i++) OK(eng_swapped(i) < 0); tap(B_PLAY_); go(60); tap(B_HOME_);
     /* the effects: each changes the song while it is held, and leaves nothing behind */
     em_encoder(E_K4, -900); go(10); em_encoder(E_K4, 10); go(3); tap(B_PLAY_); go(20); tap(B_FX_); go(1);
-    { static const int WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}; for (i = 0; i < 16; i++) { em_key(WK[i], 1, 90); go(1); OK(eng_fx_on() == 1u << i); go(40); em_key(WK[i], 0, 0); go(1); OK(!eng_fx_on()); go(20); } for (i = 0; i < 16; i++) em_key(WK[i], 1, 90); go(30); tap(B_HOME_); go(2); OK(!eng_fx_on()); for (i = 0; i < 16; i++) em_key(WK[i], 0, 0); }
+    { static const int WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}, X[7] = {X_LOW, X_HIGH, X_REV, X_GATE, X_L8, X_L16, X_STOP};
+      for (i = 0; i < 7; i++) { em_key(WK[9 + i], 1, 90); go(1); OK(eng_fx_on() == 1u << X[i]); go(40); em_key(WK[9 + i], 0, 0); go(1); OK(!eng_fx_on()); go(20); } for (i = 9; i < 16; i++) em_key(WK[i], 1, 90); go(30); tap(B_HOME_); go(2); OK(!eng_fx_on()); for (i = 9; i < 16; i++) em_key(WK[i], 0, 0);
+      /* nine tracks: off, and on again; what is played on top switches itself on; they stay as they are from song to song */
+      tap(B_FX_); for (i = 0; i < 9; i++) { em_key(WK[i], 1, 90); em_key(WK[i], 0, 0); go(1); OK(eng_muted() == (2u << i) - 1u); OK(!(em_key_leds() >> WK[i] & 1)); } em_key(1, 1, 90); em_key(1, 0, 0); OK(eng_muted() == 511u); em_key(WK[3], 1, 90); em_key(WK[3], 0, 0); OK(eng_muted() == (511u & ~8u)); OK(em_key_leds() == 1u << WK[3]);
+      tap(B_HOME_); OK(eng_muted() >> 8 & 1); em_key(4, 1, 90); go(1); OK(eng_muted() == (255u & ~8u)); em_key(4, 0, 0); tap(B_REC_); go(100); OK(eng_muted() == (255u & ~8u)); em_encoder(E_SELECT, 1); tap(B_REC_); go(100); OK(eng_muted() == (255u & ~8u)); eng_mute(0); em_encoder(E_SELECT, -1); tap(B_REC_); go(100); }
     OK(em_playing()); tap(B_PLAY_); go(60);
     /* a song plays to its end and stops by itself */
     em_set_number(5); go(80); tap(B_PLAY_); go(5); for (i = 0; i < (int)(song_seconds() + 8) * 172 && em_playing(); i++) em_render(lr, 256); em_frame(ms += 33, &a, &b); OK(!em_playing()); OK(i > (int)song_seconds() * 172);

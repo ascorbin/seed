@@ -20,7 +20,7 @@ S = [("Home", "HOME", "The number, its song, and what every button does. SELECT,
      ("Channels", "GLO 3 times", "A MIDI channel for each of the eight layers and for what you play: KNOB 1 the layer, KNOB 2 its channel."),
      ("Stems", "GLO 4 times", "Scan the square with your phone: this page opens with the song, the effects, tempo, key and swing."),
      ("Stems with a loop", "GLO 4 times", "With a loop in the piano roll the dots get finer: the loop is in there too."),
-     ("Punch in", "FX", "Hold white keys: 16 effects, several at a time. Black keys: solo for drums, bass and you, mute for bass and you."),
+     ("Tracks and punch in", "FX", "White keys 1 to 9 switch the tracks off and on. Hold 10 to 16: low pass, high pass, reverse, gate, 1/8, 1/16 and STOP, like a record."),
      ("Echo and hall", "FX twice", "How much echo, how much hall, how big the hall. In the middle it is as composed."),
      ("Echo and pump", "FX 3 times", "The echo's time and repeats, and how far the song ducks under the kick."),
      ("16 places", "hold SAVE", "Song, sounds, effects and loop on the white keys. KNOB 1: the keys load, store or erase."),
@@ -28,7 +28,7 @@ S = [("Home", "HOME", "The number, its song, and what every button does. SELECT,
 li = "".join(f'<li><span class="sd-pic" role="img" aria-label="Screen: {n}" style="background-position:{i%4*33.3333:.4f}% {i//4*25:.4f}%"></span><b>{n}</b><span class="sd-key">{k}</span><br>{html.escape(d)}</li>' for i, (n, k, d) in enumerate(S))
 p = (here / "page.html").read_text()
 KINDS = """<b>House:</b> deep house, tech house, progressive house, french house, tropical house, acid house, Chicago house, afro house<br><b>Techno:</b> club techno, peak time, melodic techno, Detroit, acid techno, dub techno, hypnotic, raw techno<br><b>Hard:</b> hard techno, hardstyle, industrial, gabber, schranz, hard trance, rawstyle, hardgroove<br><b>Minimal:</b> minimal techno, microhouse, clicks, deep minimal, rominimal, dub minimal, minimal tech, loops<br><b>Trance:</b> uplifting, psytrance, progressive trance, Goa, tech trance, eurotrance, darkpsy, balearic<br><b>Bass:</b> dubstep, trap, future bass, drum and bass, UK garage, breakbeat, jungle, liquid<br><b>Mainstage:</b> big room, electro house, synthwave, future house, slap house, eurodance, italo disco, complextro<br><b>Experiment:</b> free form, glitch, IDM, broken techno, drone, noise, polyrhythm, ambient techno"""
-for k, v in {"KINDS": KINDS, "SCREENS": li, "SHEET": url + "seed-screens.webp", "FW": url + "seed-v0-083-firmware.zip", "PLAY": url + "seed-play.html", "SRC": url + "seed-v0-083-source.zip",
+for k, v in {"KINDS": KINDS, "SCREENS": li, "SHEET": url + "seed-screens.webp", "FW": url + "seed-v0-084-firmware.zip", "PLAY": url + "seed-play.html", "SRC": url + "seed-v0-084-source.zip",
              "GITHUB": f'<p>The source code is also on <a href="{gh}" target="_blank" rel="noopener">GitHub</a>.</p>' if gh else ""}.items(): p = p.replace("{{%s}}" % k, v)
 p = "\n".join(l for l in p.split("\n") if l.strip())
 # the script goes in as base64: WordPress rewrites & and < inside scripts

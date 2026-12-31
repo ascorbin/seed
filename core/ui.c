@@ -109,7 +109,7 @@ static void draw_number(void)
     for (i = 0; i < 3; i++) { Pen z = p; if (hot == i) { fill(NX(i * 3), 154, 67, 12, ink[NX(i * 3) < e][15]); z.neg = 1; } text(&SMALL, KN[i], NX(i * 3) + 33, 155, 1, &z); }
 }
 static const char *const GRP[NCH] = {"KICK", "SNARE", "TOPS", "BASS", "CHORD", "LEAD", "PLUCK", "FX"};
-static const char *const XN[16] = {"LOW", "HIGH", "TEL", "RISE", "1/8", "1/16", "1/32", "TRIP", "REV", "STOP", "GATE", "BITS", "ECHO", "HALL", "MELO", "DRUM"};
+static const char *const XN[16] = {"KICK", "SNR", "TOPS", "BASS", "CHRD", "LEAD", "PLCK", "FX", "YOU", "LPF", "HPF", "REV", "GATE", "1/8", "1/16", "STOP"}; static const uint8_t XK[7] = {X_LOW, X_HIGH, X_REV, X_GATE, X_L8, X_L16, X_STOP};      /* the white keys of the page FX: nine tracks, seven effects */
 static const char *const KEYN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char *const MODN[7] = {"MINOR", "DORIAN", "PHRYGIAN", "MINOR", "MAJOR", "MIXOLYDIAN", "LYDIAN"};
 static const char *const SECN[8] = {"", "INTRO", "GROOVE", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO"};
@@ -271,6 +271,11 @@ EM_SLOW static void draw_top(void)
             cat(cat(cat(s, KEYN[(song.key + key_ + 12) % 12]), " "), MODN[song.mode % 7]);
             if (!composing) { text(&SMALL, SECN[song.sec[sec_now()].type & 7], 8, 27, 0, &p); }
             text(&SMALL, s, W - 8, 27, 2, &p);
+            if (!composing && eng_muted()) {         /* between the part and the key: something is off */
+                int m = (W + wide(&SMALL, SECN[song.sec[sec_now()].type & 7]) - wide(&SMALL, s)) / 2, n = 0, w; Pen z = p; z.neg = 1;
+                for (i = 0; i <= NCH; i++) n += (int)(eng_muted() >> i & 1u);
+                d = num(s, (uint32_t)n, 1); cat(d, n == 1 ? " TRACK OFF" : " TRACKS OFF"); w = wide(&SMALL, s); fill(m - w / 2 - 3, 25, w + 6, 13, ink[1][15]); text(&SMALL, s, m, 27, 1, &z);
+            }
         }
         fill(8, 40, W - 16, 1, ink[8 < p.edge][15]);
         { static const char *const F[4][4] = {{"KNOB 1 GROUP", "2 SOUND", "3 LEVEL", "KEYS PLAY"}, {"SEL GENRE", "LFO HISTORY LIKES", "ENV SWAP", 0}, {"SEQ LOOP ROLL", "ARP KEYS", "EDIT TEMPO KEY", 0}, {"GLOBAL MIDI STEMS", "FX RACK", "SAVE SLOTS", 0}};
@@ -387,15 +392,11 @@ EM_SLOW static void draw_top(void)
         }
         return;
     }
-    head("PUNCH IN", 3, 0, &p);                      /* the black keys above the white ones they lie between */
-    for (i = 0; i < 5; i++) {
-        static const char *const BN[5] = {"DRUM", "BASS", "YOU", "BASS", "YOU"}; int x = 18 + (i < 3 ? i : i + 1) * 29, on = (int)(eng_fx_on() >> (X_SDRUM + i) & 1u); Pen z = p;
-        fill(x, 18, 28, 24, ink[1][on ? 0 : 12]); if (on) z.neg = 0; text(&SMALL, i < 3 ? "SOLO" : "MUTE", x + 14, 20, 1, &z); text(&SMALL, BN[i], x + 14, 31, 1, &z);
-    }
-    for (i = 0; i < 16; i++) {
-        int x = 4 + (i & 7) * 29, y = 45 + (i >> 3) * 24, on = (int)(eng_fx_on() >> i & 1u); Pen z = p;
-        if (on) { fill(x, y, 28, 23, ink[1][0]); z.neg = 0; } else fill(x, y, 28, 1, ink[1][9]);
-        text(&SMALL, XN[i], x + 14, y + 7, 1, &z);
+    head("TRACKS AND PUNCH IN", 3, 0, &p);
+    for (i = 0; i < 16; i++) {                       /* as the white keys lie: a track stays on or off, an effect lasts as long as its key is held */
+        int x = 4 + (i & 7) * 29, y = 20 + (i >> 3) * 37, tr = i <= NCH, on = tr ? !(eng_muted() >> i & 1u) : (int)(eng_fx_on() >> XK[i - NCH - 1] & 1u); Pen z = p;
+        if (on) { fill(x, y, 28, 35, ink[1][0]); z.neg = 0; } else fill(x, y, 28, tr ? 35 : 1, ink[1][tr ? 12 : 9]);
+        text(&SMALL, XN[i], x + 14, y + (tr ? 6 : 12), 1, &z); if (tr) text(&SMALL, on ? "ON" : "OFF", x + 14, y + 20, 1, &z);
     }
 }
 static void count_bars(void)                         /* how much goes on in each bar: the outline of the song */
@@ -487,7 +488,7 @@ static int goal; static uint32_t goal_ms;
 static void fx_off(void) { int k; for (k = 0; k < 27; k++) if (how[k] > 1) { eng_fx(how[k] - 2, 0); how[k] = 0; } }
 static const uint8_t WHITE[27] = {0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12, 13, 14, 14, 15};
 static int black(int k) { static const uint32_t B = 1u << 1 | 1u << 3 | 1u << 5 | 1u << 8 | 1u << 10 | 1u << 13 | 1u << 15 | 1u << 17 | 1u << 20 | 1u << 22 | 1u << 25; return (int)(B >> k & 1u); }
-static int punch(int k) { return !black(k) ? WHITE[k] : k == 1 || k == 3 || k == 5 ? X_SDRUM + k / 2 : k == 8 ? X_MBASS : k == 10 ? X_MYOU : -1; }      /* what a key does on the page FX */
+static int punch(int k) { return !black(k) && WHITE[k] > NCH ? XK[WHITE[k] - NCH - 1] : -1; }      /* the effect a key is on the page FX */
 static int degree(int w, int blk, int o)              /* the white keys are the song's own scale from its tonic on, a black one lies a semitone over the white one before it */
 {
     static const uint8_t SC[7][7] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 9, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 4, 5, 7, 9, 10}, {0, 2, 4, 6, 7, 9, 11}};
@@ -506,8 +507,8 @@ EM_SLOW static void slot_save(int i)
     uint8_t *q = slot_[i], *p = q; int k;
     if (composing || want_rec || !song.ok) return;
     slen[i] = 0; pack8(&p, 1); for (k = 0; k < 32; k += 8) pack8(&p, (int)(song.number >> k));
-    pack8(&p, tmp_); pack8(&p, key_); pack8(&p, sw_); for (k = 0; k < NCH; k++) { pack8(&p, eng_swapped(k)); pack8(&p, lay_lev[k]); pack8(&p, snd[k]); }
-    pack8(&p, grp); pack8(&p, lev); pack8(&p, oct); pack8(&p, arm); pack8(&p, arr); pack8(&p, aro); for (k = 0; k < NHAND; k++) pack8(&p, eng_hand[k]);
+    pack8(&p, tmp_); pack8(&p, key_); pack8(&p, sw_); for (k = 0; k < NCH; k++) { pack8(&p, eng_swapped(k)); pack8(&p, lay_lev[k]); pack8(&p, snd[k] | (int)(eng_muted() >> k & 1u) << 7); }
+    pack8(&p, grp | (int)(eng_muted() >> NCH & 1u) << 7); pack8(&p, lev); pack8(&p, oct); pack8(&p, arm); pack8(&p, arr); pack8(&p, aro); for (k = 0; k < NHAND; k++) pack8(&p, eng_hand[k]);
     pack8(&p, roll_.bars); for (k = 0; k < roll_.n; k++) { pack8(&p, roll_.v[k][0]); pack8(&p, roll_.v[k][1]); pack8(&p, roll_.v[k][2]); }
     slen[i] = (uint8_t)(p - q); sl_auto = 0; sl_at = i; sl_new |= 1u << i; version_++; ro_new = 0; sl_told = now | 1u; dirty |= 4;
 }
@@ -522,12 +523,12 @@ static void slot_keep(void) { if (roll_.n) { slot_save(sl_at); sl_auto = 1; } el
 static uint32_t slot_num(int i) { const uint8_t *q = slot_[i]; return (uint32_t)q[1] | (uint32_t)q[2] << 8 | (uint32_t)q[3] << 16 | (uint32_t)q[4] << 24; }
 EM_SLOW static void slot_turn(int i)                 /* its song is there: all that was turned */
 {
-    const uint8_t *p = slot_[i] + 5; int k;
+    const uint8_t *p = slot_[i] + 5; int k; uint32_t off = 0;
     if (slen[i] < SLHEAD) return;
     tmp_ = iclamp(song.bpm + (int8_t)p[0], 60, 200) - song.bpm; key_ = iclamp((int8_t)p[1], -7, 7); sw_ = iclamp(song.swing + (int8_t)p[2], 0, 40) - song.swing; p += 3;
     if (tmp_ || key_ || sw_) tune(); else eng_tune(0, 0, -1);
-    for (k = 0; k < NCH; k++, p += 3) { eng_swap(k, p[0] < 16 ? p[0] : -1); eng_layer(k, lay_lev[k] = imin(p[1], 100)); snd[k] = p[2] & 15; }
-    grp = p[0] & 7; lev = imin(p[1], 100); eng_live_level(lev); oct = iclamp((int8_t)p[2], -2, 2); arm = imin(p[3], 4); arr = imin(p[4], 5); aro = iclamp(p[5], 1, 3); eng_arp(arm, arr, aro); p += 6;
+    for (k = 0; k < NCH; k++, p += 3) { eng_swap(k, p[0] < 16 ? p[0] : -1); eng_layer(k, lay_lev[k] = imin(p[1], 100)); snd[k] = p[2] & 15; off |= (uint32_t)(p[2] >> 7) << k; }
+    eng_mute(off | (uint32_t)(p[0] >> 7) << NCH); grp = p[0] & 7; lev = imin(p[1], 100); eng_live_level(lev); oct = iclamp((int8_t)p[2], -2, 2); arm = imin(p[3], 4); arr = imin(p[4], 5); aro = iclamp(p[5], 1, 3); eng_arp(arm, arr, aro); p += 6;
     for (k = 0; k < NHAND; k++) eng_hand[k] = (uint8_t)imin(p[k], k == H_TIME ? 6 : 100);
     p += NHAND; roll_.n = 0; roll_.bars = (uint8_t)imin(*p++, 4); for (k = 0; k < NROLL && p + 3 <= slot_[i] + slen[i]; k++, p += 3) { roll_.v[k][0] = p[0]; roll_.v[k][1] = p[1]; roll_.v[k][2] = p[2]; if ((RV(p) >> 6 & 63u) > 43) roll_.v[k][1] &= 0xF0; } roll_.n = (uint8_t)k;
     rs = rview = 0; if (roll_.n) rk = (int)(RV(roll_.v[0]) >> 6 & 127u); sl_at = i; sl_auto = ro_new = 0; dirty = 7;
@@ -564,12 +565,13 @@ void em_key(int k, int down, int vel)
     if (k < 0 || k > 26) return;
     if (how[k]) { if (how[k] == 1) eng_live(k, 0, 0, 0, 0, 0); else eng_fx(how[k] - 2, 0); how[k] = 0; held &= ~(1u << k); dirty |= 4; }
     if (!down) {
+        if (held >> k & 1u) { held &= ~(1u << k); dirty |= 4; }
         if (rp_[k].on == 1 && !rp_[k].len) rp_[k].len = iclamp((int)((eng_tick() + 6u) / 12u) - rp_[k].step, 1, 16);
         if (rp_[k].on == 2) { int i, m = 0; rp_[k].on = 0; for (i = 0; i < 27; i++) m |= rp_[i].on == 2; if (!m && ROLLING) { rs = (rs + rn) % RSTEPS; rview = rs / 32; dirty |= 4; } }      /* all keys up: on to the next step */
         return;
     }
     held |= 1u << k; dirty |= 4;
-    if (page == FXP) { fx_used = 1; { int x = punch(k); if (x < 0) { held &= ~(1u << k); return; } how[k] = (uint8_t)(2 + x); eng_fx(x, 1); return; } }
+    if (page == FXP) { fx_used = 1; { int x = punch(k); if (x < 0) { held &= ~(1u << k); if (!black(k)) eng_mute(eng_muted() ^ 1u << WHITE[k]); return; } how[k] = (uint8_t)(2 + x); eng_fx(x, 1); return; } }
     if (page == HOME) page = PLAYP;
     if (page == SLOTP || sl_down) {                  /* the white keys are the places */
         if (page != SLOTP) go_(SLOTP); sl_used = 1; if (black(k)) { held &= ~(1u << k); return; }
@@ -584,14 +586,15 @@ void em_key(int k, int down, int vel)
             else { r_put(rs, rk, rn, vel); rp_[k].on = 2; }
         }
     }
+    if (eng_muted() >> NCH & 1u) eng_mute(eng_muted() & ~(1u << NCH));      /* who plays is heard */
     how[k] = 1; eng_live(k, 1, grp, snd[grp], key_note(k), iclamp(vel, 1, 127));
 }
-uint32_t em_key_leds(void)                           /* what is held; else where the tonic lies, or the sixteen effects' keys */
+uint32_t em_key_leds(void)                           /* what is held; else where the tonic lies, or the tracks that are on */
 {
     uint32_t m = held; int k;
     if (!held && page != FXP && page != HOME && page != SLOTP && !sl_down && grp != C_SNARE && grp != C_TOPS) for (k = 0; k < 27; k++) if (!black(k) && WHITE[k] % 7 == 0) m |= 1u << k;
     if (page == SLOTP || sl_down) { for (k = 0; k < 27; k++) if (!black(k) && slen[WHITE[k]]) m |= 1u << k; return m; }
-    if (!held && page == FXP) for (k = 0; k < 27; k++) if (punch(k) >= 0) m |= 1u << k;
+    if (page == FXP) for (k = 0; k < 27; k++) if (!black(k) && WHITE[k] <= NCH && !(eng_muted() >> WHITE[k] & 1u)) m |= 1u << k;
     return m;
 }
 static void loop_here(int bar)                       /* the loop that is chosen, around this bar and in step with its part */

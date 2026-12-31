@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEED
  * Description: The SEED page with its screens, the installer for the M-VAVE FM-1 and a counter of installs. The counter keeps one number and nothing about visitors.
- * Version: 1.6
+ * Version: 1.7
  * Author: Owi Mahn
  * License: MIT
  * Update URI: https://owimahn.de/seed/
@@ -80,6 +80,16 @@ add_action( 'template_redirect', function () {
 		return str_replace( 'files/seed-play.html"', 'files/seed-play.html?' . filemtime( __DIR__ . '/files/seed-play.html' ) . '"', $h );
 	} );
 } );
+
+/* The files of older versions are on GitHub: their old addresses here lead there. */
+add_action( 'template_redirect', function () {
+	$old = array( '071', '083' );
+	if ( is_404() && preg_match( '~/seed/files/seed-v0-(\d{3})-(firmware|source)\.zip~', $_SERVER['REQUEST_URI'] ?? '', $m ) && in_array( $m[1], $old, true ) ) {
+		$at = 'https://github.com/ascorbin/seed/';
+		wp_redirect( 'firmware' === $m[2] ? $at . "releases/download/v0.{$m[1]}/SEED-v0.{$m[1]}.fwsc" : $at . "archive/refs/tags/v0.{$m[1]}.zip", 302 );
+		exit;
+	}
+}, 1 );
 
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), function ( $links ) {
 	$page = get_page_by_path( 'seed' );

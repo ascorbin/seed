@@ -44,11 +44,14 @@ int main(void)
     /* the rack: every knob at both ends, nothing breaks; the middle is the song */
     tap(B_HOME_); tap(B_PLAY_); em_encoder(E_K4, 30); go(10); tap(B_FX_); for (k = 0; k < 2; k++) { for (i = 0; i < 3; i++) { double e; em_encoder(E_K1 + i, 300); go(60); e = loudness(300); OK(e > 0 && e < 1e19); em_encoder(E_K1 + i, -300); go(60); e = loudness(300); OK(e > 0); } tap(B_FX_); }
     tap(B_PLAY_); go(100); tap(B_REC_); go(100); for (i = 0; i < NHAND; i++) OK(eng_hand[i] == (i == H_TIME ? 0 : 50));
-    /* solo and mute on the black keys: silence where nothing of it plays, the rest as it was after */
-    { double all, d, b_, n_, m; tap(B_HOME_); em_encoder(E_K4, -900); go(3); em_encoder(E_K4, 24); go(5); tap(B_PLAY_); go(20); tap(B_FX_);
-      #define HOLD(k, e) do { em_key(k, 1, 90); go(150); e = loudness(700); em_key(k, 0, 0); go(60); } while (0)
-      all = loudness(700); HOLD(1, d); HOLD(3, b_); HOLD(5, n_); HOLD(8, m); printf("solo drum %.2f bass %.2f you %.6f, mute bass %.2f of all\n", d / all, b_ / all, n_ / all, m / all); OK(d > 0 && d < all && b_ < all && n_ < all * 1e-3 && m > 0); OK(!eng_fx_on()); em_key(13, 1, 90); OK(!eng_fx_on()); em_key(13, 0, 0);
-      em_key(1, 1, 90); em_key(3, 1, 90); OK(eng_fx_on() == (3u << X_SDRUM)); em_key(1, 0, 0); em_key(3, 0, 0); OK(!eng_fx_on()); tap(B_PLAY_); go(40); em_encoder(E_K4, -900); go(5); tap(B_HOME_); }
+    /* the tracks: off, neither heard nor sent, no note left hanging; on again */
+    { static const int WK[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14}; double all, e; int before[9]; tap(B_HOME_); eng_notes = 1; em_encoder(E_K4, -900); go(3); em_encoder(E_K4, 24); go(5); tap(B_PLAY_); go(20); tap(B_FX_); all = loudness(700); for (k = 0; k < 9; k++) before[k] = cnt[0x90 | (eng_chan[k] ? eng_chan[k] - 1 : 15)]; (void)before;
+      for (k = 0; k < 9; k++) { em_key(WK[k], 1, 90); em_key(WK[k], 0, 0); } go(1); OK(hanging() == 0); for (i = n = 0; i < 16; i++) n += cnt[0x90 | i]; go(150); e = loudness(700); printf("all tracks off: %.8f of all\n", e / all); OK(e < all * 1e-6); for (i = 0; i < 16; i++) n -= cnt[0x90 | i]; OK(n == 0);
+      for (k = 0; k < 9; k++) { em_key(WK[k], 1, 90); em_key(WK[k], 0, 0); } go(60); OK(loudness(700) > all * .5);
+      /* a place keeps them */
+      em_key(WK[0], 1, 90); em_key(WK[0], 0, 0); em_key(WK[8], 1, 90); em_key(WK[8], 0, 0); tap(B_HOME_); em_button(B_SAVE_, 1); go(15); em_key(26, 1, 90); em_key(26, 0, 0); em_button(B_SAVE_, 0); eng_mute(6); em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(26, 1, 90); em_key(26, 0, 0); go(5); OK(eng_muted() == 257u); eng_mute(0); tap(B_HOME_); tap(B_FX_);
+      /* STOP: silent after a beat; let go, and in less than half a second it is where the song is */
+      em_key(26, 1, 90); go(60); OK(loudness(50) == 0 || loudness(50) < all * 1e-6); em_key(26, 0, 0); go(30); OK(loudness(300) > 0); tap(B_PLAY_); go(40); em_encoder(E_K4, -900); go(5); tap(B_HOME_); eng_notes = 0; }
     /* the roll: written step by step, heard with the song, live too */
     eng_notes = 1; tap(B_HOME_); tap(B_SEQ_); tap(B_SEQ_); em_encoder(E_SELECT, 1); em_encoder(E_SELECT, 1); OK(roll_.bars == 2); tap(B_REC_);
     for (i = 0; i < 8; i++) { em_key(i * 2, 1, 80 + i); em_key(i * 2 + 7, 1, 80); go(2); em_key(i * 2, 0, 0); em_key(i * 2 + 7, 0, 0); go(1); } OK(roll_.n == 16); for (i = 0; i < 16; i++) OK((RV(roll_.v[i]) & 63) == (uint32_t)i / 2);
