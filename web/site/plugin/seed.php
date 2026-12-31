@@ -2,7 +2,7 @@
 /**
  * Plugin Name: SEED
  * Description: The SEED page with its screens, the installer for the M-VAVE FM-1 and a counter of installs. The counter keeps one number and nothing about visitors.
- * Version: 1.7
+ * Version: 1.8
  * Author: Owi Mahn
  * License: MIT
  * Update URI: https://owimahn.de/seed/

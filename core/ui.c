@@ -13,7 +13,7 @@ static int hot = -1, streak, composing, prog, dirty, resume, want_rec, stop_ms, 
 static f32 roll[9];
 enum { HOME, PLAYP, FXP, ENVP, LFOP, GLOP, SELP, EDITP, SEQP, ARPP, SLOTP };
 static int sub;                                      /* which sheet of FX, GLOBAL, SEQ */
-#define ROLLING (page == SEQP && sub == 1)
+#define ROLLING (page == SEQP && !sub)
 static int page, grp = C_LEAD, snd[NCH], lev = 80, oct, fx_down, fx_used, back;
 static uint32_t fx_ms, held; static int layer = C_LEAD, lay_lev[NCH], seen_in[NCH]; static uint8_t how[27];         /* what each key began: 1 a note, 2 + n an effect */
 const char *ins_name(int ch, int i);
@@ -130,12 +130,41 @@ static int degree(int w, int blk, int o); static void go_(int to); static void t
 #define RSTEPS (imax(1, roll_.bars) * 16)
 static int r_find(int st, int key) { int i; for (i = 0; i < roll_.n; i++) if ((RV(roll_.v[i]) & 0x1FFFu) == (uint32_t)(st | key << 6)) return i; return -1; }
 static void r_del(int i) { int j; if (i < 0) return; ro_new = 1; ro_ms = now; for (j = i; j + 1 < roll_.n; j++) { roll_.v[j][0] = roll_.v[j + 1][0]; roll_.v[j][1] = roll_.v[j + 1][1]; roll_.v[j][2] = roll_.v[j + 1][2]; } roll_.n--; }
+static void roll0(void) { int i; roll_.n = 0; for (i = 0; i < NROLL; i++) roll_arp[i] = 0; }
 static void r_put(int st, int key, int len, int vel)
 {
     uint32_t v = (uint32_t)(st | key << 6 | (iclamp(len, 1, 16) - 1) << 13) | (uint32_t)iclamp(vel, 1, 127) << 17; int i;
-    r_del(r_find(st, key)); if (roll_.n >= NROLL) return; ro_new = 1; ro_ms = now;
+    r_del(r_find(st, key)); if (roll_arp[st] == key + 1) roll_arp[st] = 0; if (roll_.n >= NROLL) return; ro_new = 1; ro_ms = now;
     i = roll_.n; roll_.v[i][0] = (uint8_t)v; roll_.v[i][1] = (uint8_t)(v >> 8); roll_.v[i][2] = (uint8_t)(v >> 16); roll_.n = (uint8_t)(i + 1);
     if (!roll_.bars) roll_.bars = 1;
+}
+/* the arpeggio into the roll: a note of its own takes the place of those it wrote there before; what the keys wrote stays */
+#define ARPING (arm && grp != C_FX)
+#define ARPFITS (arr == 0 || arr == 2 || arr == 4)   /* quarters, eighths, sixteenths: the others are not on its steps */
+static uint8_t ak[27], av[27];                       /* the keys that are held: as in Roll, and how hard */
+static void a_put(int st, int key, int span, int vel)
+{
+    int i, q = r_find(st, key), l = span > 2 ? 3 : 1;
+    if ((key & 63) > 43) key = -1;
+    if (q >= 0 && key >= 0 && roll_arp[st] == key + 1 && (int)(RV(roll_.v[q]) >> 13 & 15u) == l - 1) st++, span--;      /* there already */
+    else q = -1;
+    for (i = st; i < st + span && i < RSTEPS; i++) if (roll_arp[i]) { r_del(r_find(i, roll_arp[i] - 1)); roll_arp[i] = 0; }
+    if (q >= 0 || key < 0 || r_find(st, key) >= 0) return;
+    r_put(st, key, l, vel); if (r_find(st, key) >= 0) roll_arp[st] = (uint8_t)(key + 1);
+}
+static void a_fill(void)                             /* the song stands: from the cursor's bar to the end at once, the cursor on to the next bar */
+{
+    static uint32_t seed = 77; int k, n = 0, ks[8], s, i = 0, j, span = arr == 0 ? 4 : arr == 2 ? 2 : 1;
+    for (k = 0; k < 27; k++) if (rp_[k].on == 4) { rp_[k].on = 0; if (n < 8) ks[n++] = k; }
+    if (!n) return;
+    rs = rs / 16 * 16;                               /* (whole bars) */
+    for (s = rs; s < RSTEPS; s += span, i++) { j = eng_arp_at(arm, i, n * aro, &seed); k = ks[j % n]; a_put(s, ak[k] + (grp > C_TOPS ? 7 * (j / n) : 0), span, av[k]); }
+    rs = (rs / 16 + 1) * 16 % RSTEPS; rview = rs / 32; dirty |= 4;
+}
+static void a_live(void)
+{
+    uint32_t x; eng_arpw = ROLLING && rrec && ARPING && ARPFITS;
+    while (eng_arp_told(&x)) if (eng_arpw) { int k = (int)(x >> 6 & 31u); if (k < 27) { rs = (int)(x & 63u) % RSTEPS; a_put(rs, ak[k] + (grp > C_TOPS ? 7 * (int)(x >> 11 & 3u) : 0), (int)(x >> 13 & 7u), av[k]); dirty |= 4; } }
 }
 static void head(const char *t, int n, int at, const Pen *p)      /* a thin line for each sheet the page has, the one that is on brighter; its name */
 {
@@ -146,8 +175,8 @@ EM_SLOW static void draw_roll(void)
 {
     char s[24], *d; int i, x, y, lo = iclamp((rk & 63) - 7, 0, 29), n, now_ = eng_playing() && roll_.bars ? (int)(eng_tick() / 12u) % RSTEPS : -1, v0 = rview * 32; Pen p = {ink[1], ink[1], 0, 1};
     fill(0, 0, W, SPLIT, ink[1][15]);
-    if (sl_at_() < 0) cat(s, "NO PLACE FREE"); else { d = cat(s, "PLACE "); num(d, (uint32_t)sl_at_() + 1, 1); } head(s, 2, 1, &p);
-    { Pen z = p; const char *t = rrec ? eng_playing() ? "WRITES LIVE" : "WRITES" : "REC WRITES"; int w = wide(&SMALL, t); if (rrec) { fill(W - 10 - w, 4, w + 4, 13, ink[1][0]); z.neg = 0; } text(&SMALL, t, W - 8, 6, 2, &z); }
+    if (sl_at_() < 0) cat(s, "NO PLACE FREE"); else { d = cat(s, "PLACE "); num(d, (uint32_t)sl_at_() + 1, 1); } head(s, 2, 0, &p);
+    { Pen z = p; const char *t = !rrec ? "REC WRITES" : ARPING ? ARPFITS ? "WRITES ARP" : arr == 5 ? "NO ARP IN 1/32" : "NO ARP IN TRIPLETS" : eng_playing() ? "WRITES LIVE" : "WRITES"; int w = wide(&SMALL, t); if (rrec) { fill(W - 10 - w, 4, w + 4, 13, ink[1][0]); z.neg = 0; } text(&SMALL, t, W - 8, 6, 2, &z); }
     for (i = 0; i <= 32; i++) if (!(i & 3)) fill(8 + i * 7, 20, 1, 105, ink[1][i & 15 ? 12 : 8]);
     for (i = 0; i < 15; i++) if ((lo + i) % 7 == 0) fill(8, 20 + (14 - i) * 7, 224, 7, ink[1][13]);
     if (now_ >= v0 && now_ < v0 + 32) fill(8 + (now_ - v0) * 7, 20, 7, 105, ink[1][10]);
@@ -164,7 +193,7 @@ EM_SLOW static void draw_roll(void)
     text(&SMALL, "2 NOTE", 77, 127, 0, &p); if (grp == C_TOPS || grp == C_SNARE) num(s, (uint32_t)(rk & 63), 1); else { d = cat(s, KEYN[imod(n, 12)]); num(d, (uint32_t)(n / 12 - 1), 1); } text(&BIG, s, 77, 138, 0, &p);
     text(&SMALL, "3 LEN", 115, 127, 0, &p); i = r_find(rs, rk); num(s, i < 0 ? 0 : (uint32_t)rn, 1); text(&BIG, s, 115, 138, 0, &p);
     text(&SMALL, "SELECT STEPS", W - 8, 127, 2, &p); if (roll_.bars) num(s, (uint32_t)RSTEPS, 1); else cat(s, "OFF"); text(&BIG, s, W - 8, 138, 2, &p);
-    text(&SMALL, rrec_dn && now - rrec_ms > 300u ? "HOLD ON: ALL NOTES GO" : sl_said() ? "SAVED" : "SAVE STORES, HOLD REC CLEARS", 8, 155, 0, &p); text(&SMALL, GRP[grp], W - 8, 155, 2, &p);
+    text(&SMALL, rrec_dn && now - rrec_ms > 300u ? "HOLD ON: ALL NOTES GO" : rrec && roll_.n >= NROLL ? "64 NOTES: FULL" : sl_said() ? "SAVED" : "SAVE STORES, HOLD REC CLEARS", 8, 155, 0, &p); text(&SMALL, GRP[grp], W - 8, 155, 2, &p);
 }
 /* ---- the song as letters: its number, what was turned, the roll and who plays it, five bits a letter (0-9 A-V) ----------------------------
  * 2 bits: 0 the number alone, 1 with the rack and EDIT, 2 with the roll too; 30 the number; then the rack in steps of two (five times 6, the
@@ -210,11 +239,11 @@ uint32_t em_open(const char *q)                      /* the number; 0xFFFFFFFF: 
 static void link_turn(void)
 {
     uint32_t kind; int k, v, st, w, lo, vel; ln_want = 0; ln_at = 0;
-    roll_.n = 0; ro_new = 0; kind = get_bits(2); if (get_bits(30) != song.number || !kind) return;
+    roll0(); ro_new = 0; kind = get_bits(2); if (get_bits(30) != song.number || !kind) return;
     for (k = 0; k < NHAND; k++) eng_hand[k] = (uint8_t)(k == H_TIME ? imin((int)get_bits(3), 6) : imin((int)get_bits(6) * 2, 100));
     tmp_ = iclamp((int)get_bits(8) + 60, 60, 200) - song.bpm; key_ = iclamp((int)get_bits(4) - 7, -7, 7); sw_ = iclamp((int)get_bits(6), 0, 40) - song.swing; if (tmp_ || key_ || sw_) tune();
     if (kind != 2) return;
-    roll_.n = 0; roll_.bars = (uint8_t)(get_bits(2) + 1); grp = (int)get_bits(3); snd[grp] = (int)get_bits(4); lev = imin((int)get_bits(5) * 4, 100); eng_live_level(lev); vel = (int)get_bits(1); lo = (int)get_bits(6); w = (int)get_bits(3);
+    roll0(); roll_.bars = (uint8_t)(get_bits(2) + 1); grp = (int)get_bits(3); snd[grp] = (int)get_bits(4); lev = imin((int)get_bits(5) * 4, 100); eng_live_level(lev); vel = (int)get_bits(1); lo = (int)get_bits(6); w = (int)get_bits(3);
     for (st = 0; st < roll_.bars * 16; st++) while (get_bits(1) && roll_.n < NROLL) { int b = (int)get_bits(1), key = imin(lo + (int)get_bits(w), 43), l = get_bits(1) ? 1 : (int)get_bits(4) + 1; v = vel ? (int)get_bits(3) * 16 + 8 : 100; r_put(st, key | b << 6, l, v); }
     if (roll_.n) rk = (int)(RV(roll_.v[0]) >> 6 & 127u);
     ro_new = 0; rs = rview = 0;
@@ -278,7 +307,7 @@ EM_SLOW static void draw_top(void)
             }
         }
         fill(8, 40, W - 16, 1, ink[8 < p.edge][15]);
-        { static const char *const F[4][4] = {{"KNOB 1 GROUP", "2 SOUND", "3 LEVEL", "KEYS PLAY"}, {"SEL GENRE", "LFO HISTORY LIKES", "ENV SWAP", 0}, {"SEQ LOOP ROLL", "ARP KEYS", "EDIT TEMPO KEY", 0}, {"GLOBAL MIDI STEMS", "FX RACK", "SAVE SLOTS", 0}};
+        { static const char *const F[4][4] = {{"KNOB 1 GROUP", "2 SOUND", "3 LEVEL", "KEYS PLAY"}, {"SEL GENRE", "LFO LIKES HISTORY", "ENV SWAP", 0}, {"SEQ ROLL LOOP", "ARP KEYS", "EDIT TEMPO KEY", 0}, {"GLOBAL MIDI STEMS", "FX RACK", "SAVE SLOTS", 0}};
           int k, n, sum, x, gap; for (k = 0; k < 4; k++) { for (n = sum = 0; n < 4 && F[k][n]; n++) sum += wide(&SMALL, F[k][n]); gap = (W - 16 - sum) / (n - 1); for (x = 8, i = 0; i < n; i++) { text(&SMALL, F[k][i], i == n - 1 ? W - 8 : x, 43 + 12 * k + (k > 0), i == n - 1 ? 2 : 0, &p); x += wide(&SMALL, F[k][i]) + gap; } } }
         return;
     }
@@ -303,7 +332,7 @@ EM_SLOW static void draw_top(void)
     if (ROLLING) { draw_roll(); return; }
     if (page == SEQP) {
         int k = sec_now(), x, x1; static const char *const LN[6] = {"OFF", "1 BAR", "2 BARS", "4 BARS", "8 BARS", "PART"};
-        head("PARTS", 2, 0, &p);
+        head("PARTS", 2, 1, &p);
         text(&SMALL, "KNOB 1", 8, 29, 0, &p); text(&BIG, SECN[song.sec[k].type & 7], 8, 44, 0, &p); text(&SMALL, "KNOB 2 LOOP", W - 8, 29, 2, &p); text(&BIG, LN[lp_], W - 8, 44, 2, &p);
         for (i = 0; i < song.nsec; i++) { x = bar_x(SEC_AT(&song.sec[i])); x1 = bar_x(SEC_AT(&song.sec[i]) + song.sec[i].bars); fill(x, 71, x1 - x - 2, 10, ink[1][i == k ? 0 : 9]); }
         return;
@@ -366,7 +395,7 @@ EM_SLOW static void draw_top(void)
     if (page == LFOP) {                              /* the lists, the newest on top; the one that is turned to becomes the big number */
         int l = lfo_pg - 1, n = nl[l], top = iclamp(sel[l] - 2, 0, imax(0, n - 5));
         d = cat(s, l ? "FAVORITES " : "HISTORY "); if (n) { d = num(d, (uint32_t)(sel[l] + 1), 1); *d++ = '/'; num(d, (uint32_t)n, 1); }
-        head(s, 2, l, &p); text(&SMALL, "KNOB 1", W - 8, 6, 2, &p);
+        head(s, 2, !l, &p); text(&SMALL, "KNOB 1", W - 8, 6, 2, &p);
         if (!n) { text(&SMALL, l ? "NO FAVORITES YET" : "NOTHING COMPOSED YET", 120, 36, 1, &p); if (l) text(&SMALL, "SAVE LIKES THE BIG NUMBER", 120, 52, 1, &p); return; }
         for (i = 0; i < 5 && top + i < n; i++) {
             uint32_t v = list_[l][n - 1 - top - i]; int y = 19 + 15 * i; Pen z = p;
@@ -387,8 +416,8 @@ EM_SLOW static void draw_top(void)
         head(sub == 1 ? "ECHO AND HALL" : "ECHO AND PUMP", 3, sub, &p); text(&SMALL, mine ? "YOURS" : "AS COMPOSED", W - 8, 6, 2, &p);
         for (i = 0; i < 3; i++) {
             int x = i == 0 ? 8 : i == 1 ? 88 : 168, v = eng_hand[k = (sub - 1) * 3 + i]; d = cat(s, "KNOB "); num(d, (uint32_t)i + 1, 1);
-            text(&SMALL, s, x, 25, 0, &p); if (k == H_TIME) cat(s, TM[v % 7]); else num(s, (uint32_t)v * 2, 1); text(&BIG, s, x, 38, 0, &p); text(&SMALL, HN[k], x, 58, 0, &p);
-            if (k == H_TIME) blocks(x, 73, 7, 9, 7, v); else { fill(x, 73, 64, 9, ink[1][9]); fill(x, 73, 64 * v / 100, 9, ink[1][0]); fill(x + 32, 71, 1, 13, ink[1][0]); }
+            text(&SMALL, s, x, 25, 0, &p); if (k == H_TIME) cat(s, TM[v % 7]); else num(s, (uint32_t)eng_hand_pct(k, v), 1); text(&BIG, s, x, 38, 0, &p); text(&SMALL, HN[k], x, 58, 0, &p);
+            if (k == H_TIME) blocks(x, 73, 7, 9, 7, v); else { fill(x, 73, 64, 9, ink[1][9]); fill(x, 73, 64 * eng_hand_pct(k, v) / (k > H_TIME ? 100 : 200), 9, ink[1][0]); fill(x + 64 * eng_hand_pct(k, 50) / (k > H_TIME ? 100 : 200), 71, 1, 13, ink[1][0]); }      /* the line: the song's own */
         }
         return;
     }
@@ -530,7 +559,7 @@ EM_SLOW static void slot_turn(int i)                 /* its song is there: all t
     for (k = 0; k < NCH; k++, p += 3) { eng_swap(k, p[0] < 16 ? p[0] : -1); eng_layer(k, lay_lev[k] = imin(p[1], 100)); snd[k] = p[2] & 15; off |= (uint32_t)(p[2] >> 7) << k; }
     eng_mute(off | (uint32_t)(p[0] >> 7) << NCH); grp = p[0] & 7; lev = imin(p[1], 100); eng_live_level(lev); oct = iclamp((int8_t)p[2], -2, 2); arm = imin(p[3], 4); arr = imin(p[4], 5); aro = iclamp(p[5], 1, 3); eng_arp(arm, arr, aro); p += 6;
     for (k = 0; k < NHAND; k++) eng_hand[k] = (uint8_t)imin(p[k], k == H_TIME ? 6 : 100);
-    p += NHAND; roll_.n = 0; roll_.bars = (uint8_t)imin(*p++, 4); for (k = 0; k < NROLL && p + 3 <= slot_[i] + slen[i]; k++, p += 3) { roll_.v[k][0] = p[0]; roll_.v[k][1] = p[1]; roll_.v[k][2] = p[2]; if ((RV(p) >> 6 & 63u) > 43) roll_.v[k][1] &= 0xF0; } roll_.n = (uint8_t)k;
+    p += NHAND; roll0(); roll_.bars = (uint8_t)imin(*p++, 4); for (k = 0; k < NROLL && p + 3 <= slot_[i] + slen[i]; k++, p += 3) { roll_.v[k][0] = p[0]; roll_.v[k][1] = p[1]; roll_.v[k][2] = p[2]; if ((RV(p) >> 6 & 63u) > 43) roll_.v[k][1] &= 0xF0; } roll_.n = (uint8_t)k;
     rs = rview = 0; if (roll_.n) rk = (int)(RV(roll_.v[0]) >> 6 & 127u); sl_at = i; sl_auto = ro_new = 0; dirty = 7;
 }
 /* another song comes: notes that are not kept yet go to their place, or to a free one if theirs was loaded, so that what was there stays */
@@ -567,6 +596,7 @@ void em_key(int k, int down, int vel)
     if (!down) {
         if (held >> k & 1u) { held &= ~(1u << k); dirty |= 4; }
         if (rp_[k].on == 1 && !rp_[k].len) rp_[k].len = iclamp((int)((eng_tick() + 6u) / 12u) - rp_[k].step, 1, 16);
+        if (rp_[k].on == 3) { int i, m = 0; rp_[k].on = 4; for (i = 0; i < 27; i++) m |= rp_[i].on == 3; if (!m) { if (ROLLING && rrec && ARPING && ARPFITS && !eng_playing()) a_fill(); for (i = 0; i < 27; i++) if (rp_[i].on == 4) rp_[i].on = 0; } }
         if (rp_[k].on == 2) { int i, m = 0; rp_[k].on = 0; for (i = 0; i < 27; i++) m |= rp_[i].on == 2; if (!m && ROLLING) { rs = (rs + rn) % RSTEPS; rview = rs / 32; dirty |= 4; } }      /* all keys up: on to the next step */
         return;
     }
@@ -582,7 +612,8 @@ void em_key(int k, int down, int vel)
     if (ROLLING) {
         rk = rkey(k); dirty |= 4;
         if (rrec) {
-            if (eng_playing()) { rp_[k].step = (int)((eng_tick() + 6u) / 12u); rp_[k].key = rk; rp_[k].vel = vel; rp_[k].len = 0; rp_[k].on = 1; rs = rp_[k].step % RSTEPS; }
+            if (ARPING) { ak[k] = (uint8_t)rk; av[k] = (uint8_t)iclamp(vel, 1, 127); if (!eng_playing() && ARPFITS) rp_[k].on = 3; a_live(); }
+            else if (eng_playing()) { rp_[k].step = (int)((eng_tick() + 6u) / 12u); rp_[k].key = rk; rp_[k].vel = vel; rp_[k].len = 0; rp_[k].on = 1; rs = rp_[k].step % RSTEPS; }
             else { r_put(rs, rk, rn, vel); rp_[k].on = 2; }
         }
     }
@@ -703,8 +734,8 @@ EM_SLOW void em_button(int b, int down)
     if (!down) return;
     if (b == B_REC_ && !composing && !want_rec) { sl_want = -1; want_rec = 1; resume = eng_playing(); eng_play(0); stop_ms = 0; }
     if (b == B_ENV_ || b == B_GLO_ || b == B_SEL_ || b == B_EDIT_ || b == B_SEQ_ || b == B_ARP_) { int to = b == B_ENV_ ? ENVP : b == B_GLO_ ? GLOP : b == B_SEL_ ? SELP : b == B_EDIT_ ? EDITP : b == B_SEQ_ ? SEQP : ARPP; if (page != to) go_(to); else if (++sub >= (to == GLOP ? 4 : to == SEQP ? 2 : 1)) go_(HOME); else go_s(); dirty |= 4; }
-    if (b == B_LFO_) {                               /* history, favorites, and round again */
-        int i; fx_off(); lfo_pg = page == LFOP ? 3 - lfo_pg : 1; go_(LFOP); dirty |= 4;
+    if (b == B_LFO_) {                               /* favorites, history, and round again */
+        int i; fx_off(); lfo_pg = page == LFOP ? 3 - lfo_pg : 2; go_(LFOP); dirty |= 4;
         i = find_(lfo_pg - 1, dial); sel[lfo_pg - 1] = i >= 0 ? nl[lfo_pg - 1] - 1 - i : 0;
     }
     if (b == B_HOME_ && page != HOME) go_(HOME);
@@ -732,7 +763,7 @@ void *em_scratch(void) { return fb; }
 void em_all_new(void) { dirty = 15; }
 void em_init(void)
 {
-    sub = sl_store = sl_other = sl_go = sl_down = sl_used = mc_at = rs = rrec = rview = rrec_dn = 0; sl_new = 0; sl_auto = ro_new = 0; sl_told = 0; sl_at = sl_want = -1; rk = 21; rn = 1; roll_.n = roll_.bars = 0; hands0(); eng_sync = eng_notes = 0; eng_local = 1; { int k; for (k = 0; k < 17; k++) slen[k] = 0; for (k = 0; k <= NCH; k++) eng_chan[k] = (uint8_t)(k + 1); for (k = 0; k < 27; k++) rp_[k].on = 0; }
+    sub = sl_store = sl_other = sl_go = sl_down = sl_used = mc_at = rs = rrec = rview = rrec_dn = 0; sl_new = 0; sl_auto = ro_new = 0; sl_told = 0; sl_at = sl_want = -1; rk = 21; rn = 1; roll0(); roll_.bars = 0; hands0(); eng_sync = eng_notes = 0; eng_local = 1; { int k; for (k = 0; k < 17; k++) slen[k] = 0; for (k = 0; k <= NCH; k++) eng_chan[k] = (uint8_t)(k + 1); for (k = 0; k < 27; k++) rp_[k].on = 0; }
     in_ = 0; eng_init(); composing = want_rec = resume = fast = 0; nl[0] = nl[1] = qn = sel[0] = sel[1] = rep = nxt = stay = 0; lfo_pg = 1; tmp_ = key_ = sw_ = lp_ = arm = 0; arr = 4; aro = 1; song.ok = 0; song.bars = 0; song.nsec = 0; song.nev = 0; song.bpm = 0; now = last_ms = 0; shown = sec_shown = -1; prog = 0; page = HOME; grp = C_LEAD; lev = 80; oct = 0; held = 0; layer = C_LEAD; { int k; for (k = 0; k < NCH; k++) lay_lev[k] = 80; } fx_down = 0; goal_ms = 0; { int k; for (k = 0; k < 27; k++) how[k] = 0; }
     em_set_number(909);
 }
@@ -744,7 +775,7 @@ int em_frame(uint32_t ms, int *y0, int *y1)
     if (composing) {
         for (t = 0; t < (fast ? 4 : 1) && (prog = cp_step()) < 100; t++) ;
         dirty = 7;
-        if (prog >= 100) { composing = 0; fast = 0; cast_(); if (!(ro_new && roll_.n)) { roll_.n = 0; ro_new = 0; } rs = rview = 0; sl_at = empty_(); sl_auto = sl_at >= 0; 
+        if (prog >= 100) { composing = 0; fast = 0; cast_(); if (!(ro_new && roll_.n)) { roll0(); ro_new = 0; } rs = rview = 0; sl_at = empty_(); sl_auto = sl_at >= 0; 
 #ifdef EM_EXPORT
         if (ln_want) link_turn();
 #endif
@@ -761,8 +792,9 @@ int em_frame(uint32_t ms, int *y0, int *y1)
     if (ro_new && sl_auto && !rrec_dn && !composing && !want_rec && now - ro_ms > 2000u) slot_keep();
     if (sl_told && now - sl_told >= 1200u) { sl_told = 0; dirty |= 4; }
     if (sl_down && !sl_used && now - sl_ms > 400u) { sl_used = 1; if (page != SLOTP) go_(SLOTP); dirty |= 4; }
-    if (rrec_dn && ROLLING && now - rrec_ms > 300u) { dirty |= 4; if (now - rrec_ms > 1000u) { roll_.n = 0; ro_new = sl_auto; ro_ms = now - 2001u; rrec_dn = 0; } }
+    if (rrec_dn && ROLLING && now - rrec_ms > 300u) { dirty |= 4; if (now - rrec_ms > 1000u) { roll0(); ro_new = sl_auto; ro_ms = now - 2001u; rrec_dn = 0; } }
     if (eng_sync == 1 && page == GLOP && sub == 1) { static int cl; int c = eng_clocked() ? eng_bpm() : 0; if (c != cl) { cl = c; dirty |= 4; } }
+    a_live();
     {                                                /* played while it writes: into the roll once the place has gone by, or it would sound twice */
         int k; for (k = 0; k < 27; k++) if (rp_[k].on == 1 && rp_[k].len) { int g = (int)(eng_tick() / 12u); if (g > rp_[k].step || g + 32 < rp_[k].step || !eng_playing()) { r_put(rp_[k].step % RSTEPS, rp_[k].key, rp_[k].len, rp_[k].vel); rp_[k].on = 0; dirty |= 4; } }
     }

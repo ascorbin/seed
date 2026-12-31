@@ -51,16 +51,22 @@
 <div class="sd-top"><p class="sd-name" role="heading" aria-level="2">SEED</p>
 <p class="sd-sub">1 Milliarde Tracks</p></div>
 <p class="lead">A number is a song. SEED is a firmware for the M-VAVE FM-1 synthesizer: dial any number up to 999 999 999, press REC, and it composes a whole dance track of four to seven minutes. The same number is always the same song. That makes a billion songs, <strong>over 10,000 years of music</strong>. It knows 64 kinds, from deep house, dub techno, schranz and rominimal to Goa, jungle, italo disco and IDM. Play your own loop on top, and this page renders it all as up to <strong>9 stereo stems</strong>.</p>
-<ul class="sd-nav"><li><a href="#sd-play">Play it here</a></li><li><a href="#sd-new">New in v0.084</a></li><li><a href="#sd-kinds">The 64 kinds</a></li><li><a href="#sd-inst">Install</a></li><li><a href="#sd-screens">All screens</a></li><li><a href="#sd-start">First song</a></li><li><a href="#sd-how">How to</a></li><li><a href="#sd-keys">All controls</a></li><li><a href="#sd-back">Back to the original</a></li><li><a href="#sd-dl">Downloads and licences</a></li></ul>
+<ul class="sd-nav"><li><a href="#sd-play">Play it here</a></li><li><a href="#sd-new">New in v0.085</a></li><li><a href="#sd-kinds">The 64 kinds</a></li><li><a href="#sd-inst">Install</a></li><li><a href="#sd-screens">All screens</a></li><li><a href="#sd-start">First song</a></li><li><a href="#sd-how">How to</a></li><li><a href="#sd-keys">All controls</a></li><li><a href="#sd-back">Back to the original</a></li><li><a href="#sd-dl">Downloads and licences</a></li></ul>
 <h2 id="sd-play">Play it here</h2>
 <p>The same program as on the FM-1, in your browser. Type the number from your FM-1, or scan the square on its STEMS screen, and take the song into your DAW: under Export, below the keys, you get up to <strong>9 stereo stems</strong> (kick, snare, tops, bass, chord, lead, pluck, FX and your own loop, each a WAV file) and the song as MIDI.</p>
 <iframe class="sd-play" src="{{PLAY}}" title="SEED, playable" loading="lazy" allow="autoplay"></iframe>
-<h2 id="sd-new">New in v0.084</h2>
+<h2 id="sd-new">New in v0.085</h2>
+<ul>
+<li><strong>The arpeggio goes into the piano roll:</strong> with ARP on, REC writes the notes the arpeggio plays. Hold a chord while the song plays, or tap four chords while it stands still and have four bars.</li>
+<li><strong>Echo and hall differ from song to song,</strong> from almost dry to wide, and most songs are clearly drier than before. FX twice shows how much a song has, and lets you change it from nothing to twice the full amount. Repeats and pump show their real values too.</li>
+<li><strong>SEQ opens the piano roll at once.</strong> The parts and their loops are its second screen. LFO shows the favorites first, then the history.</li>
+</ul>
+<p>The numbers give the same notes as before, only the echo and the hall are new.</p>
+<h3>Since v0.084</h3>
 <ul>
 <li><strong>Nine tracks on the white keys:</strong> press FX and switch kick, snare, tops, bass, chord, lead, pluck, FX and your own playing off and on. It stays that way from song to song: leave only the drums on and go through the numbers.</li>
 <li><strong>Seven punch-ins</strong> next to them, as long as you hold them: low pass, high pass, reverse, gate, 1/8, 1/16 and <strong>STOP</strong>, which slows the song down like a record and brings it back in time.</li>
 </ul>
-<p>They take the place of solo, mute and the 16 effects of v0.083. The numbers still give the same songs.</p>
 <h3>Since v0.083</h3>
 <ul>
 <li><strong>Piano roll:</strong> write a loop of 16 to 64 steps over the song, step by step or live.</li>
@@ -83,7 +89,7 @@
 <li>Press “Install SEED” and allow the browser to use MIDI devices.</li>
 </ol>
 <div class="sd-box">
-<p><strong>SEED v0.084</strong>, early test version</p>
+<p><strong>SEED v0.085</strong>, early test version</p>
 <p><button type="button" id="sd-go" disabled>Install SEED</button></p>
 <p class="small">Don't unplug the cable or switch the FM-1 off until it says “Done” here. This can take a few minutes.</p>
 <label class="sr" for="sd-bar">Progress</label>
@@ -115,19 +121,27 @@
 <li>Or press SEL, choose a genre with KNOB 1 and a kind with KNOB 2, roll numbers with KNOB 3, then REC.</li>
 <li>KNOB 4 scrolls through the song.</li>
 <li>Play along: the white keys only have notes that fit.</li>
-<li>Press SAVE when you like the number. LFO twice shows your favorites.</li>
+<li>Press SAVE when you like the number. LFO shows your favorites.</li>
 <li>Press FX: the first nine white keys switch the tracks off and on, the other seven are effects to hold. HOME brings you back.</li>
 </ol>
 <h2 id="sd-how">How to</h2>
 <h3>Write a loop</h3>
 <ol>
 <li>Press a key and choose who plays it: KNOB 1 the group, KNOB 2 the sound.</li>
-<li>Press SEQ twice. SELECT sets the length: 16, 32, 48 or 64 steps, or off.</li>
+<li>Press SEQ. SELECT sets the length: 16, 32, 48 or 64 steps, or off.</li>
 <li>Press REC: now the keys write. While the song stands still, each key fills a step and goes on to the next; several keys together make a chord. While it plays, what you play is written in time.</li>
 <li>KNOB 1 goes to a step, KNOB 2 moves the note, KNOB 3 changes its length. Turned to 0 the note is gone.</li>
 <li>Hold REC for a second to clear everything.</li>
 </ol>
 <p>The loop always plays with the song, in its scale and tempo.</p>
+<h3>Write an arpeggio</h3>
+<ol>
+<li>Press ARP: KNOB 1 the direction, KNOB 2 the rate (1/4, 1/8 or 1/16; triplets and 1/32 don't fit the steps), KNOB 3 the octaves.</li>
+<li>Press SEQ, set the length with SELECT and press REC. The screen says WRITES ARP.</li>
+<li>While the song stands still, tap a chord: it fills the loop from this bar to the end, and the cursor goes on to the next bar for the next chord.</li>
+<li>While the song plays, hold a chord as long as you want it written.</li>
+<li>A new arpeggio takes the place of the old one. Notes you wrote by hand stay. There is room for 64 notes: that is four bars of sixteenths.</li>
+</ol>
 <h3>Only the drums, or anything else</h3>
 <ol>
 <li>Press FX. The white keys 1 to 8 are the tracks as the screen shows them, key 9 is what you play. A tap switches one off, another tap on again.</li>
@@ -157,16 +171,16 @@
 <h2 id="sd-keys">All controls</h2>
 <table>
 <tr><th scope="row">SELECT, ALGORITHM, PRESETS</th><td>The three groups of digits: hundreds, thousands, millions</td></tr>
-<tr><th scope="row">REC</th><td>Composes the number. In the piano roll: the keys write, or not; held: clears it</td></tr>
+<tr><th scope="row">REC</th><td>Composes the number. In the piano roll: the keys or the arpeggio write, or not; held: clears it</td></tr>
 <tr><th scope="row">PLAY</th><td>Start and stop</td></tr>
 <tr><th scope="row">KNOB 4</th><td>Scrolls through the song</td></tr>
 <tr><th scope="row">KNOB 1 to 3</th><td>What the top of the screen says. Thin lines at the top left show how many screens a button has: press it again for the next</td></tr>
 <tr><th scope="row">Keys</th><td>Play on top. White: the song's scale; black: half a tone above</td></tr>
 <tr><th scope="row">SEL</th><td>Genre, kind, random number</td></tr>
-<tr><th scope="row">LFO</th><td>History; again: favorites</td></tr>
+<tr><th scope="row">LFO</th><td>Favorites; again: history</td></tr>
 <tr><th scope="row">SAVE</th><td>Tap: likes the number, or no longer; in the piano roll it stores. Hold: the 16 places</td></tr>
 <tr><th scope="row">ENV</th><td>Swaps the instruments of the song</td></tr>
-<tr><th scope="row">SEQ</th><td>From part to part, loops; again: piano roll</td></tr>
+<tr><th scope="row">SEQ</th><td>Piano roll; again: from part to part, loops</td></tr>
 <tr><th scope="row">ARP</th><td>Arpeggio of the held keys</td></tr>
 <tr><th scope="row">EDIT</th><td>Tempo, key, swing</td></tr>
 <tr><th scope="row">GLO</th><td>What comes after the song; again: MIDI, channels, stems</td></tr>
@@ -185,8 +199,8 @@
 <p id="sd-stockstatus" role="status"></p>
 <h2 id="sd-dl">Downloads and licences</h2>
 <ul>
-<li><a href="{{FW}}">Firmware SEED v0.084</a> (ZIP with the .fwsc file, 0.6 MB)</li>
-<li><a href="{{SRC}}">Source code SEED v0.084</a> (ZIP, 0.9 MB)</li>
+<li><a href="{{FW}}">Firmware SEED v0.085</a> (ZIP with the .fwsc file, 0.6 MB)</li>
+<li><a href="{{SRC}}">Source code SEED v0.085</a> (ZIP, 0.9 MB)</li>
 </ul>
 {{GITHUB}}
 <p class="small">SEED by Owi Mahn (MIT). Underneath work <a href="https://github.com/charlesvestal/fm1-base" target="_blank" rel="noopener">fm1-base</a> by Charles Vestal and <a href="https://github.com/hugelton/felucca-bsp" target="_blank" rel="noopener">felucca-bsp</a> by Leo Kuroshita, Hügelton Instruments (both MPL-2.0). The screen's start-up values come from <a href="https://github.com/jakehandy/h1" target="_blank" rel="noopener">h1</a> by Jake Handy (MIT). The small letters are Barlow by Jeremy Tribby (OFL). The installer on this page is made from fm1-base's (MPL-2.0); its source is in the ZIP above, folder web/site. M-VAVE and FM-1 are trademarks of their owners.</p>

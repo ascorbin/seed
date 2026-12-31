@@ -53,7 +53,7 @@ int main(void)
       /* STOP: silent after a beat; let go, and in less than half a second it is where the song is */
       em_key(26, 1, 90); go(60); OK(loudness(50) == 0 || loudness(50) < all * 1e-6); em_key(26, 0, 0); go(30); OK(loudness(300) > 0); tap(B_PLAY_); go(40); em_encoder(E_K4, -900); go(5); tap(B_HOME_); eng_notes = 0; }
     /* the roll: written step by step, heard with the song, live too */
-    eng_notes = 1; tap(B_HOME_); tap(B_SEQ_); tap(B_SEQ_); em_encoder(E_SELECT, 1); em_encoder(E_SELECT, 1); OK(roll_.bars == 2); tap(B_REC_);
+    eng_notes = 1; tap(B_HOME_); tap(B_SEQ_); em_encoder(E_SELECT, 1); em_encoder(E_SELECT, 1); OK(roll_.bars == 2); tap(B_REC_);
     for (i = 0; i < 8; i++) { em_key(i * 2, 1, 80 + i); em_key(i * 2 + 7, 1, 80); go(2); em_key(i * 2, 0, 0); em_key(i * 2 + 7, 0, 0); go(1); } OK(roll_.n == 16); for (i = 0; i < 16; i++) OK((RV(roll_.v[i]) & 63) == (uint32_t)i / 2);
     tap(B_REC_); em_key(3, 1, 90); em_key(3, 0, 0); go(3); OK(roll_.n == 16); n = cnt[0x98]; tap(B_PLAY_); t0 = eng_tick(); while (eng_tick() < 4 * 192 - 20) go(1); tap(B_PLAY_); go(4); printf("roll notes %d\n", cnt[0x98] - n); OK(cnt[0x98] - n >= 32 && cnt[0x98] - n <= 34); OK(hanging() == 0);
     em_encoder(E_K4, -900); go(3); tap(B_REC_); tap(B_PLAY_); while (eng_tick() < 192 + 40) go(1); em_key(9, 1, 100); go(6); em_key(9, 0, 0); OK(roll_.n == 16); go(20); OK(roll_.n == 17); tap(B_PLAY_); go(3);
@@ -66,25 +66,25 @@ int main(void)
       eng_notes = 0; if (!roll_.bars) em_encoder(E_SELECT, 1); if (!(em_button_leds() >> B_REC_ & 1)) tap(B_REC_); for (i = 0; i < 40; i++) { em_key(i % 20, 1, 30 + i); go(1); em_key(i % 20, 0, 0); } was = roll_; num = (int)em_number(); OK(was.n > 10);
       tap(B_EDIT_); em_encoder(E_K1, 7); em_encoder(E_K2, -2); tap(B_ENV_); em_encoder(E_K2, 3); g = eng_bpm(); tap(B_FX_); em_encoder(E_K1, 20); em_encoder(E_K2, -20); tap(B_HOME_);
       while (em_slot_take() >= 0) ; em_button(B_SAVE_, 1); go(15); em_key(4, 1, 90); em_key(4, 0, 0); em_button(B_SAVE_, 0); OK(em_slot_take() == 2 && em_slot_take() == -1); q = em_slot(2, &n); printf("place %d bytes\n", n); OK(n > 46);
-      tap(B_HOME_); em_encoder(E_SELECT, 5); tap(B_REC_); go(120); OK((int)em_number() != num); OK(eng_hand[0] == 50); tap(B_SEQ_); tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); OK(!roll_.n); tap(B_PLAY_); go(10);
+      tap(B_HOME_); em_encoder(E_SELECT, 5); tap(B_REC_); go(120); OK((int)em_number() != num); OK(eng_hand[0] == 50); tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); OK(!roll_.n); tap(B_PLAY_); go(10);
       em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(5, 1, 90); em_key(5, 0, 0); em_key(6, 1, 9); em_key(6, 0, 0); go(5); em_key(4, 1, 90); em_key(4, 0, 0); go(120);
       OK((int)em_number() == num && em_playing()); OK(eng_bpm() == g && eng_hand[0] == 70 && eng_hand[1] == 30 && !memcmp(&was.v, &roll_.v, was.n * 3) && was.n == roll_.n && was.bars == roll_.bars); OK(eng_swapped(C_LEAD) >= 0);
       tap(B_GLO_); tap(B_GLO_); em_encoder(E_K1, 1); go(60); OK(em_slot_take() == 16);
       for (i = 0; i < 17; i++) { q = em_slot(i, &len[i]); memcpy(keep[i], q, len[i]); } em_init(); OK(!eng_sync); for (i = 0; i < 17; i++) em_slot_put(i, keep[i], len[i]); OK(eng_sync == 1); go(80); em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(4, 1, 90); em_key(4, 0, 0); go(100); OK((int)em_number() == num && eng_bpm() == g && roll_.n == was.n);
       /* without a roll too */
-      tap(B_SEQ_); tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); while (roll_.bars) em_encoder(E_SELECT, -1); tap(B_EDIT_); em_encoder(E_K1, 5); g = eng_bpm(); em_button(B_SAVE_, 1); go(15); em_key(0, 1, 90); em_key(0, 0, 0); em_button(B_SAVE_, 0); q = em_slot(0, &n); OK(n == 45); memcpy(keep[0], q, n); em_init(); em_slot_put(0, keep[0], n); go(80); em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(0, 1, 90); em_key(0, 0, 0); go(100); OK((int)em_number() == num && eng_bpm() == g);
+      tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); while (roll_.bars) em_encoder(E_SELECT, -1); tap(B_EDIT_); em_encoder(E_K1, 5); g = eng_bpm(); em_button(B_SAVE_, 1); go(15); em_key(0, 1, 90); em_key(0, 0, 0); em_button(B_SAVE_, 0); q = em_slot(0, &n); OK(n == 45); memcpy(keep[0], q, n); em_init(); em_slot_put(0, keep[0], n); go(80); em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(0, 1, 90); em_key(0, 0, 0); go(100); OK((int)em_number() == num && eng_bpm() == g);
       n = em_recs(); tap(B_HOME_); tap(B_SAVE_); OK(em_recs() == n + 1);      /* a tap still likes */
-      for (i = 0; i < 4000; i++) { uint8_t z[EM_SLOTMAX]; for (k = 0; k < EM_SLOTMAX; k++) z[k] = (uint8_t)rand(); z[0] = 1; em_slot_put(i % 16, z, 1 + rand() % EM_SLOTMAX); if (i % 400 == 0) { em_key(4, 1, 90); em_key(4, 0, 0); go(100); tap(B_PLAY_); go(20); tap(B_SEQ_); tap(B_SEQ_); go(3); tap(B_SAVE_); em_button(B_SAVE_, 1); go(14); em_button(B_SAVE_, 0); } }
+      for (i = 0; i < 4000; i++) { uint8_t z[EM_SLOTMAX]; for (k = 0; k < EM_SLOTMAX; k++) z[k] = (uint8_t)rand(); z[0] = 1; em_slot_put(i % 16, z, 1 + rand() % EM_SLOTMAX); if (i % 400 == 0) { em_key(4, 1, 90); em_key(4, 0, 0); go(100); tap(B_PLAY_); go(20); tap(B_SEQ_); go(3); tap(B_SAVE_); em_button(B_SAVE_, 1); go(14); em_button(B_SAVE_, 0); } }
     }
     /* every new song starts on a free place with an empty roll; what was written is kept by itself, and what was loaded stays as it was */
     { int n1, k0, j; uint8_t z[EM_SLOTMAX]; const uint8_t *q;
-      #define WRITE(m) do { tap(B_HOME_); tap(B_SEQ_); tap(B_SEQ_); tap(B_REC_); for (j = 0; j < (m); j++) { em_key(j * 2 % 24, 1, 90); go(1); em_key(j * 2 % 24, 0, 0); go(1); } tap(B_REC_); } while (0)
+      #define WRITE(m) do { tap(B_HOME_); tap(B_SEQ_); tap(B_REC_); for (j = 0; j < (m); j++) { em_key(j * 2 % 24, 1, 90); go(1); em_key(j * 2 % 24, 0, 0); go(1); } tap(B_REC_); } while (0)
       #define NEW do { tap(B_HOME_); em_encoder(E_SELECT, 1); tap(B_REC_); go(120); } while (0)
       #define LEN(i) (em_slot(i, &n1), n1)
       em_init(); go(90); WRITE(4); OK(LEN(0) == 0); go(80); OK(LEN(0) == 45 + 12); NEW; OK(roll_.n == 0); WRITE(5); NEW; OK(LEN(1) == 45 + 15 && LEN(0) == 57 && roll_.n == 0);
       WRITE(3); go(80); OK(LEN(2) == 54); tap(B_SEQ_); tap(B_SEQ_); tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); go(3); OK(roll_.n == 0 && LEN(2) == 0);      /* cleared: its place is free again */
       em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(0, 1, 90); em_key(0, 0, 0); go(120); OK(roll_.n == 4); q = em_slot(0, &k0); memcpy(z, q, k0);
-      tap(B_HOME_); tap(B_SEQ_); tap(B_SEQ_); tap(B_REC_); em_key(1, 1, 90); go(1); em_key(1, 0, 0); go(90); tap(B_REC_); NEW; OK(LEN(0) == k0 && !memcmp(z, em_slot(0, &n1), k0)); OK(LEN(2) > 45);      /* a loaded one is written on: into a free place */
+      tap(B_HOME_); tap(B_SEQ_); tap(B_REC_); em_key(1, 1, 90); go(1); em_key(1, 0, 0); go(90); tap(B_REC_); NEW; OK(LEN(0) == k0 && !memcmp(z, em_slot(0, &n1), k0)); OK(LEN(2) > 45);      /* a loaded one is written on: into a free place */
       WRITE(2); tap(B_SAVE_); OK(LEN(3) == 51); while (em_slot_take() >= 0) ; em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_encoder(E_K1, 1); em_encoder(E_K1, 1); em_key(2, 1, 90); em_key(2, 0, 0); OK(LEN(1) == 0 && em_slot_take() == 1); em_slot_put(3, z, 0); OK(LEN(3) == 0);
       for (i = 0; i < 20; i++) { NEW; WRITE(2); } for (i = k = 0; i < 16; i++) k += LEN(i) > 0; OK(k == 16); NEW; OK(roll_.n == 2); }
     printf(bad ? "%d BAD\n" : "all good\n", bad); return !!bad;

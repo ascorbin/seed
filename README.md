@@ -10,12 +10,18 @@ A firmware for the M-VAVE FM-1 synthesizer by Owi Mahn. Dial a number from 0 to 
 
 **Play it, or install it from the browser, with a manual:** [owimahn.de/seed](https://owimahn.de/seed/)
 
-## New in v0.084
+## New in v0.085
+
+- **The arpeggio goes into the piano roll:** with ARP on and REC lit, the roll writes the notes the arpeggio plays, not the keys you hold. While the song plays, hold a chord; while it stands still, tap one chord after the other and each fills the loop from its bar on. Quarters, eighths and sixteenths fit; what you wrote by hand stays
+- **Echo and hall differ from song to song,** from almost dry to wide, and most songs are clearly drier than before. FX twice shows how much a song has, and KNOB 1 and 2 go from nothing to twice the full amount. Repeats and pump show their real values too
+- **SEQ opens the piano roll at once,** the parts and their loops are its second screen. LFO shows the favorites first, then the history
+
+The numbers give the same notes as before, only the echo and the hall are new.
+
+## Since v0.084
 
 - **Nine tracks on the white keys** (FX): switch kick, snare, tops, bass, chord, lead, pluck, FX and your own playing off and on. What is off is silent in the mix and over MIDI, the stems stay complete. It stays that way from song to song, so a number can be drums only; YOU comes back as soon as you play
 - **Seven punch-ins next to them,** as long as you hold them: low pass, high pass, reverse, gate, 1/8, 1/16 and STOP, which slows the song down like a record and brings it back in time when you let go
-
-They take the place of solo, mute and the 16 effects of v0.083. The numbers give the same songs as before.
 
 ## Since v0.083
 
@@ -49,14 +55,14 @@ On [owimahn.de/seed](https://owimahn.de/seed/#sd-play) the browser renders any n
 - The keys play on top: KNOB 1 group, KNOB 2 sound, KNOB 3 level; the white keys are the song's own scale
 - SEL chooses the kind of song: KNOB 1 one of 8 genres, KNOB 2 one of 8 kinds, KNOB 3 rolls a random number of that kind. ENV swaps the instruments of the song that plays
 - GLOBAL says what comes after the song: KNOB 1 repeats it, KNOB 2 composes the next by itself, KNOB 3 stays in the genre or kind. Pressed again: MIDI (clock off, follow or send; notes out; own sound), the channels of the nine parts, and the square to scan
-- LFO: the last 50 songs; once more: the favorites, up to 100. KNOB 1 scrolls, REC composes. SAVE makes the number a favorite, or no longer. Held, it opens the 16 places: hold it and press a white key to store; let go, and the white keys load, or erase (KNOB 1)
-- SEQ: KNOB 1 goes from part to part, KNOB 2 loops 1, 2, 4, 8 bars or the part. SEQ once more: the piano roll. SELECT its length, REC lets the keys write, KNOB 1 step, KNOB 2 note, KNOB 3 length (0 erases it), REC held clears all, SAVE stores. ARP plays held keys one after the other in time (KNOB 1 direction, KNOB 2 rate, KNOB 3 octaves). EDIT: KNOB 1 tempo, KNOB 2 key, KNOB 3 swing of the song that plays, until the next REC
+- LFO: the favorites, up to 100; once more: the last 50 songs. KNOB 1 scrolls, REC composes. SAVE makes the number a favorite, or no longer. Held, it opens the 16 places: hold it and press a white key to store; let go, and the white keys load, or erase (KNOB 1)
+- SEQ: the piano roll. SELECT its length, REC lets the keys write, or the arpeggio if ARP is on; KNOB 1 step, KNOB 2 note, KNOB 3 length (0 erases it), REC held clears all, SAVE stores. SEQ once more: KNOB 1 goes from part to part, KNOB 2 loops 1, 2, 4, 8 bars or the part. ARP plays held keys one after the other in time (KNOB 1 direction, KNOB 2 rate, KNOB 3 octaves). EDIT: KNOB 1 tempo, KNOB 2 key, KNOB 3 swing of the song that plays, until the next REC
 - FX: the white keys 1 to 9 switch the eight layers and YOU off and on, for the ear and for the notes that go out; the lights show what is on, HOME says how many are off. Hold 10 to 16: LPF, HPF, REV, GATE, 1/8, 1/16, STOP. FX again: echo and hall, then echo and pump, on KNOB 1 to 3
 - Thin lines at the top left show how many screens a button has
 - 64 kinds of song in 8 genres, 128 instruments in 8 groups, 8 channels that all play at once, on both cores
 - `tools/forge.c` makes the library the composer works with (tunes, basses, arpeggios, chords, drums, fills, forms): it invents millions, judges them and keeps the best of every kind. `core/compose.c` lets 60 bands audition from it for each number, works the winner out and writes the song down
 
-Status: v0.084, an early test version. Use it at your own risk.
+Status: v0.085, an early test version. Use it at your own risk.
 
 SEED doesn't read the projects of other firmwares, and installing it can delete them, so back up first. Its history and favorites lie in corners that Ghost Beat leaves free: saving in Ghost Beat can delete them. The 16 places have a flash sector of their own (0xFE000); if another firmware keeps something there, SEED asks before it writes.
 
@@ -69,7 +75,7 @@ SEED doesn't read the projects of other firmwares, and installing it can delete 
 - `sh tools/build_rfm1.sh` makes the `.rfm1` for RemoteFM1 on iPhone and iPad (test: `node tests/rfm1.mjs FILE`)
 - `cc -O2 tools/forge.c -lm -o forge && ./forge core/lib.h`, `tools/pcm.py core/pcm.h`, `tools/type.py`, `tests/calibrate.py` make the tables (another library makes other songs of the same numbers)
 
-Tests: `tests/songs.c` (thousands of numbers), `tests/cores.c`, `tests/ui.c`, `tests/midi.c` (clock, notes, roll, places), `tests/link.c` (the square on the screen; `tools/qr.py` reads it back), `tests/basic.txt` (fm1-base's simulator).
+Tests: `tests/songs.c` (thousands of numbers), `tests/cores.c`, `tests/ui.c`, `tests/midi.c` (clock, notes, roll, places), `tests/arp.c` (the arpeggio into the roll), `tests/link.c` (the square on the screen; `tools/qr.py` reads it back), `tests/basic.txt` (fm1-base's simulator).
 
 ## Thanks
 

@@ -197,7 +197,19 @@ void em_panic(void) { want_play = 0; playing = 0; }
 static volatile int want_seek = -1;
 static volatile int tempo_, semi_, swing_ = -1, loop_a, loop_n, arp_m, arp_r = 4, arp_o = 1;
 void eng_tune(int bpm, int semi, int swing) { tempo_ = bpm; semi_ = semi; swing_ = swing; }
-FN f32 hand(int k) { int v = eng_hand[k]; return v <= 50 ? (f32)v * 0.02f : 1 + (f32)(v - 50) * 0.04f; }      /* 0, once, three times */
+static f32 hand_(int k, int v)                       /* 0, once, three times; echo and space: 0, the song's own, 200 % */
+{
+    int b = k == H_ECHO ? song.wete : k == H_SPACE ? song.wets : 0;
+    return v <= 50 ? (f32)v * 0.02f : 1 + (f32)(v - 50) * (b ? 0.02f * (200.0f / (f32)b - 1) : 0.04f);
+}
+FN f32 hand(int k) { return hand_(k, eng_hand[k]); }
+int eng_hand_pct(int k, int v)
+{
+    int b = k == H_ECHO ? song.wete : k == H_SPACE ? song.wets : k == H_SIZE ? song.room : k == H_FB ? song.efb : 0, r;
+    if (k == H_PUMP) { for (b = r = 0; r < song.npart; r++) { const Cv *g = &song.part[r].g[G_PUMP]; if (g->a > b) b = g->a; if (g->b > b) b = g->b; } r = (int)((f32)b * hand_(k, v) + 0.5f) + (v > 50 ? (v - 50) * 4 / 5 : 0); return r > 100 ? 100 : r; }      /* where the song pumps most */
+    if (k == H_SIZE) r = b + (v - 50) * 5 / 2; else r = (int)((f32)b * hand_(k, v) * (song.dry && k == H_ECHO ? 0.12f : song.dry && k == H_SPACE ? song.dry == 2 ? 0.04f : 0.10f : 1.0f) + 0.5f);      /* (the dry songs send hardly anything) */
+    return r < 0 ? 0 : k == H_SIZE && r > 118 ? 118 : k == H_FB && r > 90 ? 90 : r;
+}
 /* a clock from outside: where it says we are, smoothed (its messages come in milliseconds, a beat has twenty-four) */
 volatile uint8_t eng_sync, eng_notes, eng_local = 1, eng_chan[NCH + 1] = {1, 2, 3, 4, 5, 6, 7, 8, 9}, eng_hand[NHAND] = {50, 50, 50, 0, 50, 50};
 void (*eng_midi_out)(uint32_t pkt);
@@ -427,7 +439,7 @@ EM_HOT static void voice_run(Voice *x, int core)
     if (x->ch == C_TOPS) pan = x->how == K_CLOSED ? 0.12f : x->how == K_OPEN ? -0.15f : x->how == K_SHAKER ? 0.45f : x->how == K_TAMB ? -0.45f : x->how == K_P1 ? -0.5f : x->how == K_P2 ? 0.5f : 0.2f;
     if (x->ch == C_PLUCK) pan = ((x->age & 1u) ? 0.35f : -0.35f) * q->wide;
     pl = sqrtfx(0.5f * (1 - pan)) * 1.414f; pr = sqrtfx(0.5f * (1 + pan)) * 1.414f;
-    ech = (song.dry && !x->live ? q->echo * 0.12f : q->echo) + cp[P_ECHO]; rev = q->verb * (x->live ? 0.9f : m_verb);
+    ech = (song.dry && !x->live ? q->echo * 0.12f : q->echo) + cp[P_ECHO]; rev = q->verb * (x->live ? 0.9f : m_verb); ech *= (f32)song.wete * 0.01f; rev *= (f32)song.wets * 0.01f;
     if (x->tl != 0 || x->tr != 0) {
         f32 a = x->tl, b = x->tr, *l = bl[core], *r = br[core];
         for (i = x->start * CS; i < nc * CS; i++) { l[i] += a; r[i] += b; a *= 0.985f; b *= 0.985f; }
@@ -784,7 +796,7 @@ static f32 curve(const Cv *v, f32 u, f32 t)          /* where a curve is: u thro
 #define ARPKEY 30
 static struct { Ev e; int key; } ah[8];
 static int an_, ai_; static uint32_t aseed = 5;
-static f32 apos, aoff = -1;
+static f32 apos, aoff = -1; extern Roll roll_;
 static void arp_del(int key) { int i, j; for (i = j = 0; i < an_; i++) if (ah[i].key != key) ah[j++] = ah[i]; if (an_ && !j) let_go(ARPKEY); an_ = j; }
 static void arp_add(int key, const Ev *e)
 {
@@ -794,6 +806,10 @@ static void arp_add(int key, const Ev *e)
     for (i = an_++; i > 0 && ah[i - 1].e.note > e->note; i--) ah[i] = ah[i - 1];
     ah[i].e = *e; ah[i].key = key;
 }
+volatile uint8_t eng_arpw; uint8_t roll_arp[NROLL];
+static volatile uint32_t aq[16], aq_w, aq_r;
+int eng_arp_told(uint32_t *x) { if (aq_r == aq_w) return 0; *x = aq[aq_r & 15u]; aq_r = aq_r + 1; return 1; }
+int eng_arp_at(int m, int i, int n, uint32_t *seed) { return m == 1 ? i % n : m == 2 ? n - 1 - i % n : m == 3 ? (n < 2 ? 0 : i % (2 * n - 2) < n ? i % (2 * n - 2) : 2 * n - 2 - i % (2 * n - 2)) : (int)((rng(seed) >> 8) % (uint32_t)n); }
 static void arp_run(f32 a, f32 b, int c)             /* from tick a to tick b */
 {
     static const uint8_t STEP[6] = {48, 32, 24, 16, 12, 6}; int st = STEP[arp_r % 6], k = (int)(a * (1.0f / (f32)st)), i, n = an_ * arp_o, m = arp_m, j;
@@ -801,9 +817,10 @@ static void arp_run(f32 a, f32 b, int c)             /* from tick a to tick b */
     for (i = 0; i < 2; i++, k++) {
         f32 w = warp((f32)(k * st)); Ev e;
         if (w < a || w >= b) continue;
-        j = m == 1 ? ai_ % n : m == 2 ? n - 1 - ai_ % n : m == 3 ? (n < 2 ? 0 : ai_ % (2 * n - 2) < n ? ai_ % (2 * n - 2) : 2 * n - 2 - ai_ % (2 * n - 2)) : (int)((rng(&aseed) >> 8) % (uint32_t)n);
+        j = eng_arp_at(m, ai_, n, &aseed);
         ai_++; e = ah[j % an_].e; if ((e.ci & 7) > C_TOPS) e.note = (uint8_t)imin(120, e.note + 12 * (j / an_));
         start(&e, c, 1, ARPKEY); aoff = w + (f32)st * 0.6f;
+        if (eng_arpw && playing && st % 12 == 0 && aq_w - aq_r < 16) { aq[aq_w & 15u] = (uint32_t)(k * (st / 12) % ((roll_.bars ? roll_.bars : 1) * 16)) | (uint32_t)ah[j % an_].key << 6 | (uint32_t)(j / an_) << 11 | (uint32_t)(st / 12) << 13; aq_w = aq_w + 1; }
         return;
     }
 }
@@ -816,7 +833,7 @@ static void roll_run(f32 a, f32 b, int c)
         if (w < a || w >= b) continue;
         for (j = 0; j < roll_.n; j++) {
             uint32_t v = RV(roll_.v[j]); Ev e; int ch, in, n;
-            if ((int)(v & 63u) != st) continue;
+            if ((int)(v & 63u) != st || (eng_arpw && an_ && roll_arp[st] == (v >> 6 & 127u) + 1u)) continue;      /* (what is just written anew is not heard twice) */
             n = em_roll_note((int)(v >> 6 & 127u), &ch, &in);
             e.t = 0; e.ci = (uint8_t)(ch | in << 3); e.note = (uint8_t)n; e.vel = (uint8_t)(v >> 17 & 127u); e.gate = (uint8_t)(((v >> 13 & 15u) + 1u) * 12u - 2u);
             if (ch == C_TOPS && n >= 8) { e.gate = (uint8_t)(n - 8); e.note = K_P1; }
@@ -991,7 +1008,7 @@ EM_HOT static void rack_(uint32_t N)
     uint32_t i; int j, k;
     tgt = clampf(beat_s * (eng_hand[H_TIME] ? HT[(eng_hand[H_TIME] - 1) % 6] : ET[song.echo & 3]) * (FS / 2), 400, EN - 8);
     hge += (he - hge) * 0.1f; hgs += (hs - hgs) * 0.1f; if (absf(he - hge) < 0.001f) hge = he; if (absf(hs - hgs) < 0.001f) hgs = hs;
-    dcy += (clampf(0.70f + 0.24f * (f32)song.room * 0.01f + 0.05f * m_wash + (f32)((int)eng_hand[H_SIZE] - 50) * 0.006f, 0.2f, 0.985f) - dcy) * 0.05f;
+    dcy += (clampf(0.70f + 0.24f * (f32)song.room * 0.01f + 0.05f * m_wash * (f32)song.wets * 0.01f + (f32)((int)eng_hand[H_SIZE] - 50) * 0.006f, 0.2f, 0.985f) - dcy) * 0.05f;
     rlfo = fr(rlfo + 0.4f * TSTEP * (f32)nc);
     for (i = 0; i < N; i += 2) {
         f32 in = (E[i] + E[i + 1]) * 0.5f * hge, a, b, f, rv = (S[i] + S[i + 1]) * 0.5f * hgs, o[RL], sum, l, r;

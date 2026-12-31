@@ -722,6 +722,16 @@ EM_SLOW static void begin_song(void)
     song.echo = (uint8_t)(P(Q_MIX, 70) ? 0 : R(Q_MIX, 3)); song.efb = (uint8_t)(Y->efb + R(Q_MIX, 14)); song.room = (uint8_t)iclamp(Y->room + R(Q_MIX, 24) - 8, 10, 100); song.glue = (uint8_t)(Y->glue * 3);
     song.dry = by_hand; if (by_hand) { song.efb = 8; song.room = 10; song.glue = 60; }
     if (noisy) { song.dry = 2; song.efb = 6; song.room = 10; song.glue = 40; song.swing = 0; }
+    /* near or far: each song its own, out of a draw of its own, so that no note depends on it */
+    {
+        static const uint8_t LOE[3] = {10, 32, 72}, LOS[3] = {24, 44, 78}; uint32_t h = hash32(hash32(song.number + 1u) ^ 0x5EED5ACEu); int dub = y == 13 || y == 29, a, b, c, d, e;
+        #define H_(n) ((int)((rng(&h) >> 8) % (uint32_t)(n)))
+        if (!h) h = 77;
+        a = dub ? 0 : Y->room >= 70 ? 24 : Y->room > 45 ? 42 : 60; b = dub ? 45 : Y->room >= 70 ? 78 : Y->room > 45 ? 86 : 94;
+        c = H_(100); d = H_(100); if (H_(100) < 60) d = c; c = c < a ? 0 : c < b ? 1 : 2; d = d < a ? 0 : d < b ? 1 : 2; e = H_(23);
+        song.wets = (uint8_t)(LOS[c] + H_(22)); song.wete = (uint8_t)(LOE[d] + e); if (by_hand || noisy) song.wets = song.wete = 100;
+        #undef H_
+    }
     i = R(Q_FORM, 1000);
     want_bars = (250 + i * 150 / 1000) * song.bpm / 240;      /* four and a quarter to six and a half minutes; the form comes near it */
 }

@@ -12,7 +12,7 @@ s = re.sub(r'<link rel="stylesheet" href="https://fonts[^>]*>\n', '', s); s = re
 for a, b in {
     'Bildschirm: die Zahl und die Timeline des Songs': 'Screen: the number and the timeline of the song', 'Ton einschalten': 'Switch it on', 'Klaviatur mit 27 Tasten': 'Keyboard with 27 keys',
     'Zahl eintippen (nur hier im Browser)': 'Type a number', '0 bis 999999999': '0 to 999999999', '<button>Komponieren</button>': '<button>Compose</button>',
-    'So, wie der Song gerade eingestellt ist: mit deinen Klängen aus ENV und Tempo, Tonart und Swing aus EDIT.': 'The song as it is set now, with your sounds from ENV and your tempo, key and swing from EDIT. YOU is your loop from the piano roll (SEQ twice). All stems together are about 400 MB.',
+    'So, wie der Song gerade eingestellt ist: mit deinen Klängen aus ENV und Tempo, Tonart und Swing aus EDIT.': 'The song as it is set now, with your sounds from ENV and your tempo, key and swing from EDIT. YOU is your loop from the piano roll (SEQ). All stems together are about 400 MB.',
     'aria-label="Fortschritt"': 'aria-label="Progress"', 'Alle Stems': 'All stems', 'Der Song wird gerade noch komponiert.': 'The song is still being composed.', 'MIDI gespeichert.': 'MIDI saved.',
     ' kommt in diesem Song nicht vor.': ' is not in this song.', ' wird berechnet …': ' is being worked out …', 'Jetzt speichern.': 'Saving.', "'Gespeichert.'": "'Saved.'", 'Nicht gespeichert.': 'Not saved.',
     'Die Datei ist für diese App zu groß. Nimm die Spuren einzeln.': 'The file is too large. Take the layers one by one.', 'Bitte kurz warten und noch einmal versuchen.': 'Please wait a moment and try again.',

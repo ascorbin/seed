@@ -39,7 +39,7 @@ int main(void)
       OK(em_number() == 909); tap(B_REC_); go(90); OK(em_number() == was[39]);
       for (k = 0; k < 9; k++) { em_encoder(E_K1, 1); em_encoder(E_K2, -1); st = (st + 8) % 64; st = (st & ~7) + (st + 7) % 8; } tap(B_SAVE_); OK(cp_style(em_rec(em_recs() - 1) & 0x3FFFFFFF) == st); OK(em_button_leds() >> B_SEL_ & 1); tap(B_SEL_); OK(!(em_button_leds() >> B_SEL_ & 1)); }
     /* SEQ: from part to part, and bars again and again; EDIT: faster, higher, back when the next song is composed; ARP: in time */
-    { int k, n0, n1, hits; uint32_t t0; em_init(); go(80); tap(B_PLAY_); go(5); tap(B_SEQ_); em_encoder(E_K1, 1); go(3); em_encoder(E_K1, 1); go(3); OK(eng_tick() / TPBAR == (uint32_t)SEC_AT(&song.sec[2])); em_encoder(E_K2, 1); em_encoder(E_K2, 1); go(2);
+    { int k, n0, n1, hits; uint32_t t0; em_init(); go(80); tap(B_PLAY_); go(5); tap(B_SEQ_); tap(B_SEQ_); em_encoder(E_K1, 1); go(3); em_encoder(E_K1, 1); go(3); OK(eng_tick() / TPBAR == (uint32_t)SEC_AT(&song.sec[2])); em_encoder(E_K2, 1); em_encoder(E_K2, 1); go(2);
       n0 = SEC_AT(&song.sec[2]); for (k = hits = 0, t0 = eng_tick(); k < 700; k++) { go(1); n1 = (int)(eng_tick() / TPBAR); OK(n1 >= n0 && n1 < n0 + 2); hits += eng_tick() < t0; t0 = eng_tick(); } OK(hits >= 5 && hits <= 8);
       em_encoder(E_K4, 20); go(5); n1 = (int)(eng_tick() / TPBAR); for (k = 0; k < 300; k++) { go(1); OK(iabs_((int)(eng_tick() / TPBAR) - n1) < 2); } for (k = 0; k < 4; k++) em_encoder(E_K2, 1); go(2); em_encoder(E_K4, 200); go(6); for (k = 0; k < 900; k++) go(1); OK(em_playing());
       em_encoder(E_K2, -1); for (k = 0; k < 5; k++) em_encoder(E_K2, -1); for (k = 0; k < 900 && em_playing(); k++) go(1); OK(!em_playing()); go(40);
@@ -58,7 +58,7 @@ int main(void)
       for (i = g = 0; i < 6; i++) g += one[i] == x; OK(!g);
       /* SAVE likes the big number, composed or not, and SAVE again no longer */
       while (em_take(&r)) ; tap(B_SAVE_); OK(em_button_leds() >> B_SAVE_ & 1); OK(em_take(&r) && r == (1u << 30 | x)); em_encoder(E_PRESET, 1); OK(!(em_button_leds() >> B_SAVE_ & 1)); tap(B_SAVE_); tap(B_SAVE_); OK(em_recs() == 10); tap(B_SAVE_); OK(em_recs() == 11); em_encoder(E_PRESET, -1);
-      tap(B_LFO_); go(2); em_encoder(E_K1, 1); go(2); tap(B_REC_); go(100); OK(em_number() == one[5]);                 /* history: one back */
+      tap(B_LFO_); tap(B_LFO_); go(2); em_encoder(E_K1, 1); go(2); tap(B_REC_); go(100); OK(em_number() == one[5]);                 /* history: one back */
       OK(em_recs() == 11 && em_rec(8) == one[5]);
       tap(B_LFO_); go(2); em_encoder(E_K1, 1); em_encoder(E_K1, 1); go(2); tap(B_REC_); go(100); OK(em_number() == x); tap(B_SAVE_); OK(em_recs() == 10); tap(B_SAVE_);
       /* the same after a restart */

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>SEED v0.084 zum Spielen</title>
+<html lang="de"><head><meta charset="utf-8"><title>SEED v0.085 zum Spielen</title>
 <meta name="claude:search" content="Spielbare Fassung der Synthesizer-Firmware SEED für den M-Vave FM-1 im Browser: eine Zahl von 0 bis 999 999 999 wählen, REC komponiert daraus einen EDM-Song von vier bis sieben Minuten, PLAY spielt ihn. Darüber mit eigenen Tasten spielen, Effekte einwerfen, durch den Song scrollen. Drehregler, Timeline, Klaviatur, Farbe je Zahl. Export des Songs als MIDI und als Stems in WAV.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -23,7 +23,7 @@ ul{margin:18px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:2px sol
 :focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
 ::placeholder{color:inherit;opacity:.75}@media(prefers-reduced-motion:reduce){body{transition:none}}
 </style></head><body><main>
-<h1>SEED v0.084</h1>
+<h1>SEED v0.085</h1>
 <div id="dev"><div id="scr"><canvas id="lcd" width="240" height="240" aria-label="Bildschirm: die Zahl und die Timeline des Songs"></canvas><button id="go">Ton einschalten</button></div>
 <div id="kn"></div><div id="bt"><button data-b="0">FX</button><button data-b="1">SEL</button><button data-b="2">ENV</button><button data-b="3">LFO</button><button data-b="4">EDIT</button><button data-b="5">GLOBAL</button><button data-b="6">HOME</button><button data-b="7">SAVE</button><button data-b="8">ARP</button><button data-b="9">SEQ</button><button data-b="12">OCT-</button><button data-b="13">OCT+</button><button id="play" data-b="10">PLAY</button><button id="rec" data-b="11">REC</button></div><div id="ks" aria-label="Klaviatur mit 27 Tasten"></div></div>
 <form id="f"><label for="n">Zahl eintippen (nur hier im Browser)</label><input id="n" inputmode="numeric" maxlength="11" placeholder="0 bis 999999999"><button>Komponieren</button></form>
@@ -32,10 +32,10 @@ ul{margin:18px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:2px sol
 <li><b>KNOB 4</b> scrollt durch den Song, auch während er läuft. Er bleibt dabei im Takt.</li>
 <li><b>Darüberspielen:</b> KNOB 1 wählt die Gruppe, KNOB 2 den Klang, KNOB 3 die Lautstärke. Weiße Tasten spielen nur Töne, die zum Song passen, schwarze liegen einen Halbton darüber.</li>
 <li><b>SEL</b> wählt das Genre: KNOB 1 eines von 8 Genres, KNOB 2 eines von je 8 Untergenres. KNOB 3 würfelt eine neue Zahl darin, dann REC drücken.</li>
-<li><b>LFO</b> zeigt die History, die letzten 50 Songs. Noch einmal: Favoriten. KNOB 1 scrollt und holt die Zahl nach vorn, REC komponiert sie.</li>
+<li><b>LFO</b> zeigt die Favoriten. Noch einmal: die History, die letzten 50 Songs. KNOB 1 scrollt und holt die Zahl nach vorn, REC komponiert sie.</li>
 <li><b>SAVE</b> antippen macht die große Zahl zum Favoriten oder nimmt sie wieder heraus. <b>SAVE halten</b> öffnet 16 Speicherplätze auf den weißen Tasten: Zahl, Klänge, Effekte, Tempo und Piano-Roll. KNOB 1 stellt ein, ob die Tasten laden, speichern oder löschen.</li>
 <li><b>GLOBAL</b> noch einmal drücken blättert zu MIDI und Stems (MIDI wirkt nur am FM-1). Erste Seite, nach dem Song: KNOB 1 wiederholt ihn, KNOB 2 komponiert den nächsten, KNOB 3 bleibt dabei im Genre oder Untergenre.</li>
-<li><b>SEQ</b>: KNOB 1 springt von Teil zu Teil, KNOB 2 wiederholt 1, 2, 4 oder 8 Takte oder den ganzen Teil. Noch einmal SEQ: die <b>Piano-Roll</b>. SELECT stellt 16 bis 64 Steps ein, REC schaltet das Schreiben ein, dann schreibt jede Taste einen Step, bei laufendem Song live. KNOB 1 Step, KNOB 2 Ton, KNOB 3 Länge (ganz nach links löscht die Note). REC eine Sekunde halten leert alles. Jeder neue Song beginnt leer auf dem nächsten freien Speicherplatz, was du schreibst, wird dort von selbst gespeichert.</li>
+<li><b>SEQ</b>: die <b>Piano-Roll</b>. SELECT stellt 16 bis 64 Steps ein, REC schaltet das Schreiben ein, dann schreibt jede Taste eine Note, bei laufendem Song live. Ist ARP an, schreibt es die Töne des Arpeggios: bei laufendem Song, solange du den Akkord hältst; bei stehendem Song füllt ein angetippter Akkord den Loop ab dem Takt des Cursors, der nächste ab dem Takt danach. Geht mit 1/4, 1/8 und 1/16. KNOB 1 Step, KNOB 2 Note, KNOB 3 Länge (0 löscht), REC lang gedrückt löscht alles, Jeder neue Song beginnt leer auf dem nächsten freien Speicherplatz, was du schreibst, wird dort von selbst gespeichert. Noch einmal SEQ: KNOB 1 springt von Teil zu Teil, KNOB 2 wiederholt 1, 2, 4 oder 8 Takte oder den ganzen Teil.</li>
 <li><b>ARP</b> spielt gehaltene Tasten nacheinander im Takt: KNOB 1 Richtung, KNOB 2 Tempo, KNOB 3 Oktaven.</li>
 <li><b>EDIT</b> ändert den laufenden Song: KNOB 1 Tempo, KNOB 2 Tonart, KNOB 3 Swing. REC setzt alles zurück.</li>
 <li><b>ENV</b> tauscht Instrumente im laufenden Song aus: KNOB 1 wählt die Spur, KNOB 2 einen von 16 Klängen, KNOB 3 ihre Lautstärke.</li>

@@ -27,6 +27,7 @@ typedef struct {
     uint32_t number;
     uint8_t style, second, key, mode, bpm, swing, half, ok;
     uint8_t npart, inst[2][NCH];                /* two casts: the second one comes on in later drops */
+    uint8_t wete, wets;                  /* how much of it all goes into the echo and into the space, %: from close and dry to wide */
     uint8_t echo, efb, room, glue, dry;  /* echo: which time, feedback %, size of the space; dry: the instruments' own echo hardly there */
     uint16_t bars;
     uint16_t nsec, nvox;
@@ -77,9 +78,10 @@ void eng_mute(uint32_t off);
 uint32_t eng_muted(void);
 void eng_fx(int x, int on);
 uint32_t eng_fx_on(void);
-/* the hands on the rack, 0..100, 50: as the song has it. echo, space, its size, feedback, pump; the echo's time 0: the song's, 1..6 */
+/* the hands on the rack, 0..100, 50: as the song has it, echo and space up to 200 % whatever it has. echo, space, its size, feedback, pump; the echo's time 0: the song's, 1..6 */
 enum { H_ECHO, H_SPACE, H_SIZE, H_TIME, H_FB, H_PUMP, NHAND };
 extern volatile uint8_t eng_hand[NHAND];
+int eng_hand_pct(int k, int v);          /* what that comes to in this song, %, with the hand at v (50: the song's own) */
 /* MIDI: sync 0 off, 1 follows a clock, 2 gives one; notes: out they go, each layer (and what is played on top, 8) on its channel, 0: none.
  * A packet is USB's: cable and kind, status, two bytes. Times are in 24 000 000ths of a second and may wrap */
 extern volatile uint8_t eng_sync, eng_notes, eng_local, eng_chan[NCH + 1];
@@ -93,5 +95,9 @@ typedef struct { uint8_t bars, n, v[NROLL][3]; } Roll;       /* bars 0: silent *
 extern Roll roll_;
 #define RV(q) ((uint32_t)(q)[0] | (uint32_t)(q)[1] << 8 | (uint32_t)(q)[2] << 16)
 int em_roll_note(int key, int *ch, int *in);
+/* the arpeggio into the roll: while eng_arpw is on and the song plays, each note it strikes is told: step (6 bits), key held (5), octaves up (2), steps it takes (3) */
+extern volatile uint8_t eng_arpw; extern uint8_t roll_arp[NROLL];      /* which note of a step the arpeggio wrote: its key + 1 */
+int eng_arp_told(uint32_t *x);
+int eng_arp_at(int mode, int i, int n, uint32_t *seed);      /* the i-th one struck of n */
 /* tops: which of a kit */
 enum { K_CLOSED, K_OPEN, K_RIDE, K_SHAKER, K_TAMB, K_P1, K_P2, K_P3 };
