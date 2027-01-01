@@ -1,7 +1,7 @@
 /* SEED: what the firmware (app/), the browser version and the tests see of it. */
 #pragma once
 #include <stdint.h>
-#define EM_VERSION "0.085"
+#define EM_VERSION "0.09"
 enum { B_FX_, B_SEL_, B_ENV_, B_LFO_, B_EDIT_, B_GLO_, B_HOME_, B_SAVE_, B_ARP_, B_SEQ_, B_PLAY_, B_REC_, B_OCTDN_, B_OCTUP_, NBTN };
 enum { E_SELECT, E_ALGO, E_PRESET, E_K1, E_K2, E_K3, E_K4, NENC };
 void em_init(void);

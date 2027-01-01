@@ -42,8 +42,8 @@ int main(void)
     em_midi(0x03 | 0xF2u << 8 | (64u & 127) << 16 | 0u << 24, 0); em_midi(0x0F | 0xFB << 8, 0); go(3); OK(em_playing() && eng_tick() / 192 == 4); em_midi(0x0F | 0xFC << 8, 0); go(3);
     cbpm = 0; go(60); OK(eng_bpm() == song.bpm); tap(B_PLAY_); go(20); OK(em_playing()); tap(B_PLAY_); go(20); em_encoder(E_K1, -1); OK(!eng_sync);
     /* the rack: every knob at both ends, nothing breaks; the middle is the song */
-    tap(B_HOME_); tap(B_PLAY_); em_encoder(E_K4, 30); go(10); tap(B_FX_); for (k = 0; k < 2; k++) { for (i = 0; i < 3; i++) { double e; em_encoder(E_K1 + i, 300); go(60); e = loudness(300); OK(e > 0 && e < 1e19); em_encoder(E_K1 + i, -300); go(60); e = loudness(300); OK(e > 0); } tap(B_FX_); }
-    tap(B_PLAY_); go(100); tap(B_REC_); go(100); for (i = 0; i < NHAND; i++) OK(eng_hand[i] == (i == H_TIME ? 0 : 50));
+    tap(B_HOME_); tap(B_PLAY_); em_encoder(E_K4, 30); go(10); tap(B_FX_); tap(B_FX_); for (k = 0; k < 2; k++) { for (i = 0; i < 3; i++) { double e; em_encoder(E_K1 + i, 300); go(60); e = loudness(300); OK(e > 0 && e < 1e19); em_encoder(E_K1 + i, -300); go(60); e = loudness(300); OK(e > 0); } tap(B_FX_); }
+    tap(B_PLAY_); go(100); tap(B_REC_); go(40); OK(eng_hand[0] == 0); em_button(B_REC_, 1); go(30); em_button(B_REC_, 0); go(100); for (i = 0; i < NHAND; i++) OK(eng_hand[i] == (i == H_TIME ? 0 : 50));
     /* the tracks: off, neither heard nor sent, no note left hanging; on again */
     { static const int WK[9] = {0, 2, 4, 6, 7, 9, 11, 12, 14}; double all, e; int before[9]; tap(B_HOME_); eng_notes = 1; em_encoder(E_K4, -900); go(3); em_encoder(E_K4, 24); go(5); tap(B_PLAY_); go(20); tap(B_FX_); all = loudness(700); for (k = 0; k < 9; k++) before[k] = cnt[0x90 | (eng_chan[k] ? eng_chan[k] - 1 : 15)]; (void)before;
       for (k = 0; k < 9; k++) { em_key(WK[k], 1, 90); em_key(WK[k], 0, 0); } go(1); OK(hanging() == 0); for (i = n = 0; i < 16; i++) n += cnt[0x90 | i]; go(150); e = loudness(700); printf("all tracks off: %.8f of all\n", e / all); OK(e < all * 1e-6); for (i = 0; i < 16; i++) n -= cnt[0x90 | i]; OK(n == 0);
@@ -64,7 +64,7 @@ int main(void)
     /* the places: everything comes back, with another song in between, and through the host's bytes */
     { Roll was; uint8_t keep[17][EM_SLOTMAX]; int len[17], g, num; const uint8_t *q;
       eng_notes = 0; if (!roll_.bars) em_encoder(E_SELECT, 1); if (!(em_button_leds() >> B_REC_ & 1)) tap(B_REC_); for (i = 0; i < 40; i++) { em_key(i % 20, 1, 30 + i); go(1); em_key(i % 20, 0, 0); } was = roll_; num = (int)em_number(); OK(was.n > 10);
-      tap(B_EDIT_); em_encoder(E_K1, 7); em_encoder(E_K2, -2); tap(B_ENV_); em_encoder(E_K2, 3); g = eng_bpm(); tap(B_FX_); em_encoder(E_K1, 20); em_encoder(E_K2, -20); tap(B_HOME_);
+      tap(B_EDIT_); em_encoder(E_K1, 7); em_encoder(E_K2, -2); tap(B_ENV_); em_encoder(E_K2, 3); g = eng_bpm(); tap(B_FX_); tap(B_FX_); em_encoder(E_K1, 20); em_encoder(E_K2, -20); tap(B_HOME_);
       while (em_slot_take() >= 0) ; em_button(B_SAVE_, 1); go(15); em_key(4, 1, 90); em_key(4, 0, 0); em_button(B_SAVE_, 0); OK(em_slot_take() == 2 && em_slot_take() == -1); q = em_slot(2, &n); printf("place %d bytes\n", n); OK(n > 46);
       tap(B_HOME_); em_encoder(E_SELECT, 5); tap(B_REC_); go(120); OK((int)em_number() != num); OK(eng_hand[0] == 50); tap(B_SEQ_); em_button(B_REC_, 1); go(40); em_button(B_REC_, 0); OK(!roll_.n); tap(B_PLAY_); go(10);
       em_button(B_SAVE_, 1); go(15); em_button(B_SAVE_, 0); em_key(5, 1, 90); em_key(5, 0, 0); em_key(6, 1, 9); em_key(6, 0, 0); go(5); em_key(4, 1, 90); em_key(4, 0, 0); go(120);

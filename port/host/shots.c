@@ -24,7 +24,7 @@ int main(int c, char **v)
     next(); tap(B_GLO_); turn(E_K2, 1); turn(E_K3, 1); shot(); turn(E_K2, -1);                       /* after the song */
     next(); tap(B_GLO_); tap(B_GLO_); turn(E_K1, 2); turn(E_K2, 1); shot(); next(); tap(B_GLO_); tap(B_GLO_); tap(B_GLO_); turn(E_K1, 8); shot(); tap(B_GLO_); shot(); tap(B_HOME_); tap(B_SEQ_); tap(B_PLAY_); tap(B_REC_); for (i = 0; i < 12; i++) key(M[i]); tap(B_REC_); tap(B_PLAY_); next(); tap(B_SEQ_); tap(B_PLAY_); tap(B_REC_); for (i = 0; i < 12; i++) key(M[i]); tap(B_REC_); tap(B_PLAY_); for (i = 0; i < 4; i++) tap(B_GLO_); shot(); tap(B_HOME_); tap(B_GLO_); tap(B_GLO_); turn(E_K1, -2); turn(E_K2, -1);      /* MIDI, channels, stems */
     next(); turn(E_K4, 30); tap(B_FX_); em_key(3, 1, 90); em_key(16, 1, 90); shot(); em_key(3, 0, 0); em_key(16, 0, 0);      /* punch in */
-    next(); tap(B_FX_); turn(E_K1, 15); turn(E_K2, -20); turn(E_K3, 12); shot(); next(); tap(B_FX_); tap(B_FX_); tap(B_FX_); turn(E_K1, 3); turn(E_K2, 20); shot();      /* the rack */
+    next(); tap(B_FX_); tap(B_FX_); turn(E_K1, 15); turn(E_K2, -20); turn(E_K3, 12); shot(); next(); tap(B_FX_); tap(B_FX_); tap(B_FX_); turn(E_K1, 3); turn(E_K2, 20); shot();      /* the rack */
     next(); for (i = 0; i < 6; i++) { static const int K[6] = {0, 2, 4, 6, 9, 12}; em_button(B_SAVE_, 1); go(15); key(K[i]); em_button(B_SAVE_, 0); } go(60); shot();      /* places */
     em_init(); em_intro(); go(42); shot(); fclose(f); return 0;
 }
